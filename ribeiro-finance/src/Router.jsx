@@ -8,6 +8,7 @@ import Configuracoes from './pages/Configuracoes'
 import NotFound from './pages/NotFound'
 import './Global.css'
 
+
 export default function Router() {
   return (
     <BrowserRouter>

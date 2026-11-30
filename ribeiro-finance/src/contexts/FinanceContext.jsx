@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
 import { generateId } from '../utils/formatters';
+import { transactionService } from '../services/api';
 
 const FinanceContext = createContext(null);
 
@@ -14,31 +15,57 @@ const DEFAULT_CATEGORIES = [
   { id: 'cat-7', name: 'Outros', icon: 'ellipsis', color: '#94a3b8' },
 ];
 
+// O Supabase devolve colunas "numeric" como texto ("150.00").
+// Aqui convertemos para número para o resto do app não quebrar.
+function normalizeTransaction(t) {
+  return { ...t, amount: Number(t.amount) };
+}
+
 export function FinanceProvider({ children }) {
-  // TODO: Replace with API call to fetch initial data
   const [transactions, setTransactions] = useState([]);
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [goals, setGoals] = useState([]);
   const [monthlyData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // Carrega as transações do banco quando o app abre
+  useEffect(() => {
+    async function load() {
+      try {
+        const data = await transactionService.getAll();
+        setTransactions(data.map(normalizeTransaction));
+      } catch (err) {
+        console.error('Erro ao carregar transações:', err);
+        setError(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, []);
 
   // --- Transações ---
 
-  const addTransaction = useCallback((transaction) => {
-    const newTransaction = {
-      ...transaction,
-      id: transaction.id || generateId(),
-    };
-    // TODO: Replace with API call (transactionService.create)
+  const addTransaction = useCallback(async (transaction) => {
+    const saved = await transactionService.create({
+      description: transaction.description,
+      amount: transaction.amount,
+      type: transaction.type,
+      category: transaction.category,
+      date: transaction.date,
+    });
+    const newTransaction = normalizeTransaction(saved);
     setTransactions((prev) => [newTransaction, ...prev]);
     return newTransaction;
   }, []);
 
-  const removeTransaction = useCallback((id) => {
-    // TODO: Replace with API call (transactionService.delete)
+  const removeTransaction = useCallback(async (id) => {
+    await transactionService.delete(id);
     setTransactions((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  // --- Metas ---
+  // --- Metas (ainda em memória) ---
 
   const addGoal = useCallback((goal) => {
     const newGoal = {
@@ -46,18 +73,15 @@ export function FinanceProvider({ children }) {
       id: goal.id || generateId(),
       currentAmount: goal.currentAmount || 0,
     };
-    // TODO: Replace with API call (goalService.create)
     setGoals((prev) => [...prev, newGoal]);
     return newGoal;
   }, []);
 
   const removeGoal = useCallback((id) => {
-    // TODO: Replace with API call (goalService.delete)
     setGoals((prev) => prev.filter((g) => g.id !== id));
   }, []);
 
   const addToGoal = useCallback((goalId, amount) => {
-    // TODO: Replace with API call (goalService.update)
     setGoals((prev) =>
       prev.map((g) =>
         g.id === goalId
@@ -67,7 +91,7 @@ export function FinanceProvider({ children }) {
     );
   }, []);
 
-  // --- Categorias ---
+  // --- Categorias (ainda em memória) ---
 
   const addCategory = useCallback((category) => {
     const newCategory = {
@@ -75,20 +99,17 @@ export function FinanceProvider({ children }) {
       id: category.id || generateId(),
       icon: 'ellipsis',
     };
-    // TODO: Replace with API call (categoryService.create)
     setCategories((prev) => [...prev, newCategory]);
     return newCategory;
   }, []);
 
   const removeCategory = useCallback((id) => {
-    // TODO: Replace with API call (categoryService.delete)
     setCategories((prev) => prev.filter((c) => c.id !== id));
   }, []);
 
-  // --- Cálculos e agregações ---
+  // --- Cálculos e agregações (iguais ao original) ---
 
   const getMonthlyTotals = useCallback(() => {
-    // Agrupa transações por mês e calcula totais
     const totals = {};
     transactions.forEach((t) => {
       const date = new Date(t.date);
@@ -104,7 +125,6 @@ export function FinanceProvider({ children }) {
   }, [transactions]);
 
   const getCategoryTotals = useCallback(() => {
-    // Agrupa despesas por categoria e calcula totais
     const totals = {};
     transactions
       .filter((t) => t.type === 'expense')
@@ -123,7 +143,6 @@ export function FinanceProvider({ children }) {
   }, [transactions]);
 
   const getTotalExpenses = useCallback(() => {
-    // Retorna total de despesas do mês atual
     const now = new Date();
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
@@ -141,13 +160,11 @@ export function FinanceProvider({ children }) {
   }, [transactions]);
 
   const getUniqueCategories = useCallback(() => {
-    // Retorna quantidade de categorias utilizadas nas transações
     const usedCategories = new Set(transactions.map((t) => t.category));
     return usedCategories.size;
   }, [transactions]);
 
   const getTransactionCount = useCallback(() => {
-    // Retorna quantidade de transações do mês atual
     const now = new Date();
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
@@ -163,28 +180,19 @@ export function FinanceProvider({ children }) {
 
   const value = useMemo(
     () => ({
-      // Estado
       transactions,
       categories,
       goals,
       monthlyData,
-
-      // Ações - Transações
+      loading,
+      error,
       addTransaction,
       removeTransaction,
-
-      // Ações - Categorias
-      addCategory,
-      removeCategory,
-
-      // Ações - Metas
       addCategory,
       removeCategory,
       addGoal,
       removeGoal,
       addToGoal,
-
-      // Cálculos
       getMonthlyTotals,
       getCategoryTotals,
       getTotalExpenses,
@@ -196,6 +204,8 @@ export function FinanceProvider({ children }) {
       categories,
       goals,
       monthlyData,
+      loading,
+      error,
       addTransaction,
       removeTransaction,
       addCategory,

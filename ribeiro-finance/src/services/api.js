@@ -1,86 +1,77 @@
-// Base URL - TODO: Configure for your backend
-const API_BASE_URL = '/api';
+import { supabase } from './supabaseClient';
 
-/**
- * Serviço de transações
- * TODO: Conectar com API real (REST, GraphQL, Firebase, etc.)
- */
 export const transactionService = {
   getAll: async () => {
-    // TODO: fetch from API
-    // const response = await fetch(`${API_BASE_URL}/transactions`);
-    // return response.json();
-    return [];
+    const { data, error } = await supabase
+      .from('transactions')
+      .select('*')
+      .order('date', { ascending: false });
+    if (error) throw error;
+    return data;
   },
 
   create: async (transaction) => {
-    // TODO: POST to API
-    // const response = await fetch(`${API_BASE_URL}/transactions`, {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify(transaction),
-    // });
-    // return response.json();
-    return transaction;
-  },
-
-  delete: async (id) => {
-    // TODO: DELETE from API
-    // await fetch(`${API_BASE_URL}/transactions/${id}`, { method: 'DELETE' });
-    return id;
-  },
-};
-
-/**
- * Serviço de metas financeiras
- * TODO: Conectar com API real
- */
-export const goalService = {
-  getAll: async () => {
-    // TODO: fetch from API
-    // const response = await fetch(`${API_BASE_URL}/goals`);
-    // return response.json();
-    return [];
-  },
-
-  create: async (goal) => {
-    // TODO: POST to API
-    // const response = await fetch(`${API_BASE_URL}/goals`, {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify(goal),
-    // });
-    // return response.json();
-    return goal;
-  },
-
-  update: async (id, data) => {
-    // TODO: PUT to API
-    // const response = await fetch(`${API_BASE_URL}/goals/${id}`, {
-    //   method: 'PUT',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify(data),
-    // });
-    // return response.json();
+    const { data, error } = await supabase
+      .from('transactions')
+      .insert(transaction)
+      .select()
+      .single();
+    if (error) throw error;
     return data;
   },
 
   delete: async (id) => {
-    // TODO: DELETE from API
-    // await fetch(`${API_BASE_URL}/goals/${id}`, { method: 'DELETE' });
+    const { error } = await supabase.from('transactions').delete().eq('id', id);
+    if (error) throw error;
     return id;
   },
 };
 
-/**
- * Serviço de categorias
- * TODO: Conectar com API real
- */
+export const goalService = {
+  getAll: async () => {
+    const { data, error } = await supabase
+      .from('goals')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return data;
+  },
+
+  create: async (goal) => {
+    const { data, error } = await supabase
+      .from('goals')
+      .insert(goal)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
+  update: async (id, updates) => {
+    const { data, error } = await supabase
+      .from('goals')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
+  delete: async (id) => {
+    const { error } = await supabase.from('goals').delete().eq('id', id);
+    if (error) throw error;
+    return id;
+  },
+};
+
 export const categoryService = {
   getAll: async () => {
-    // TODO: fetch from API
-    // const response = await fetch(`${API_BASE_URL}/categories`);
-    // return response.json();
-    return [];
+    const { data, error } = await supabase
+      .from('categories')
+      .select('*')
+      .order('name');
+    if (error) throw error;
+    return data;
   },
 };

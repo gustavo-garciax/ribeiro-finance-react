@@ -38,7 +38,7 @@ export default function AdicionarGasto() {
     setForm((prev) => ({ ...prev, [name]: value }));
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
     const amount = parseFloat(form.amount);
@@ -46,17 +46,22 @@ export default function AdicionarGasto() {
       return;
     }
 
-    addTransaction({
-      description: form.description.trim(),
-      amount,
-      category: form.category,
-      date: form.date,
-      type: 'expense',
-    });
+    try {
+      await addTransaction({
+        description: form.description.trim(),
+        amount,
+        category: form.category,
+        date: form.date,
+        type: 'expense',
+      });
 
-    setForm({ ...INITIAL_FORM, date: getTodayDate() });
-    setShowSuccess(true);
-    setTimeout(() => setShowSuccess(false), 3000);
+      setForm({ ...INITIAL_FORM, date: getTodayDate() });
+      setShowSuccess(true);
+      setTimeout(() => setShowSuccess(false), 3000);
+    } catch (err) {
+      console.error('Erro ao salvar gasto:', err);
+      alert('Não foi possível salvar o gasto. Tente novamente.');
+    }
   }
 
   const isValid =
