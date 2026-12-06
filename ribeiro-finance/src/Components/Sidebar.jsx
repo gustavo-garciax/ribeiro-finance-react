@@ -9,10 +9,12 @@ import {
   MdOutlineFlag,
   MdOutlineSettings,
   MdLogout,
+  MdCalculate,
 } from 'react-icons/md'
 import { useState } from 'react'
 import { HiMenu, HiX } from 'react-icons/hi'
 import ProfilePhoto from './ProfilePhoto'
+import Calculator from './Calculator'
 import './Sidebar.css'
 
 const navItems = [
@@ -30,6 +32,12 @@ export default function Sidebar() {
   const { user, signOut } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
+  const [calcOpen, setCalcOpen] = useState(false)
+
+  const toggleCalculator = () => {
+    setCalcOpen((open) => !open)
+    setMobileOpen(false) // no celular, fecha o menu para a calculadora aparecer
+  }
 
   const totalExpenses = getTotalExpenses()
   const userName = user?.user_metadata?.name || user?.email?.split('@')[0] || ''
@@ -72,23 +80,39 @@ export default function Sidebar() {
           photoUrl={user?.user_metadata?.avatar_url}
         />
 
-        <nav className="sidebar__nav" aria-label="Principal">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              end={item.path === '/'}
-              title={item.label}
-              className={({ isActive }) =>
-                `sidebar__link ${isActive ? 'sidebar__link--active' : ''}`
-              }
-              onClick={() => setMobileOpen(false)}
+        <div className="sidebar__middle">
+          <nav className="sidebar__nav" aria-label="Principal">
+            {navItems.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.path === '/'}
+                title={item.label}
+                className={({ isActive }) =>
+                  `sidebar__link ${isActive ? 'sidebar__link--active' : ''}`
+                }
+                onClick={() => setMobileOpen(false)}
+              >
+                <span className="sidebar__icon">{item.icon}</span>
+                <span className="sidebar__label">{item.label}</span>
+              </NavLink>
+            ))}
+          </nav>
+
+          {/* Ferramentas: separadas das páginas por uma linha */}
+          <div className="sidebar__tools">
+            <button
+              type="button"
+              className={`sidebar__link sidebar__tool ${calcOpen ? 'sidebar__tool--on' : ''}`}
+              onClick={toggleCalculator}
+              aria-pressed={calcOpen}
+              title={calcOpen ? 'Fechar calculadora' : 'Abrir calculadora'}
             >
-              <span className="sidebar__icon">{item.icon}</span>
-              <span className="sidebar__label">{item.label}</span>
-            </NavLink>
-          ))}
-        </nav>
+              <span className="sidebar__icon"><MdCalculate /></span>
+              <span className="sidebar__label">Calculadora</span>
+            </button>
+          </div>
+        </div>
 
         <div className="sidebar__total">
           <span className="sidebar__total-label">Gasto em {monthName}</span>
@@ -106,6 +130,9 @@ export default function Sidebar() {
           <span className="sidebar__label">{signingOut ? 'Saindo…' : 'Sair'}</span>
         </button>
       </aside>
+
+      {/* Fora do <aside>: no celular o menu se move, e a calculadora não deve ir junto */}
+      {calcOpen && <Calculator onClose={() => setCalcOpen(false)} />}
     </>
   )
 }

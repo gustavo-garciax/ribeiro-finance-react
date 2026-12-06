@@ -59,9 +59,13 @@
   white-space: nowrap;
 }
 
+/* Meio da barra: páginas + ferramentas (ocupa o espaço livre) */
+.sidebar__middle {
+  flex: 1;
+}
+
 /* Navegação */
 .sidebar__nav {
-  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -103,6 +107,32 @@
   display: flex;
   font-size: 20px;
   flex-shrink: 0;
+}
+
+/* Ferramentas (calculadora) */
+.sidebar__tools {
+  margin: 12px 18px 0 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--lateral-linha);
+}
+
+.sidebar__tool {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.sidebar__tool--on,
+.sidebar__tool--on:hover {
+  color: #ffffff;
+  background: rgba(52, 211, 153, 0.2);
+  font-weight: 700;
+}
+
+.sidebar__tool--on .sidebar__icon {
+  color: var(--verde-neon);
 }
 
 .sidebar__label {
@@ -226,6 +256,10 @@
     padding: 0;
   }
 
+  .sidebar__tools {
+    margin: 12px 12px 0 8px;
+  }
+
   .sidebar__icon {
     font-size: 22px;
   }
@@ -273,6 +307,10 @@
     justify-content: flex-start;
     margin: 0 18px 24px 14px;
     padding: 0 12px;
+  }
+
+  .sidebar__tools {
+    margin: 12px 18px 0 14px;
   }
 
   .sidebar-toggle {
