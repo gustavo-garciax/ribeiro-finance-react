@@ -1,0 +1,201 @@
+/* ==========================================
+   CALCULADORA FLUTUANTE
+   ========================================== */
+
+.calc {
+  position: fixed;
+  z-index: 400;
+  top: 96px;
+  right: 32px;
+  width: 288px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: var(--lateral);
+  color: var(--lateral-texto);
+  box-shadow:
+    0 0 0 1px rgba(52, 211, 153, 0.25),
+    0 24px 60px rgba(var(--tinta-rgb), 0.35);
+  overflow: hidden;
+  animation: calc-in 0.18s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.calc:focus {
+  outline: none;
+}
+
+/* Depois de arrastada, a posição vem do JS (left/top) */
+.calc--moved {
+  right: auto;
+}
+
+@keyframes calc-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+/* Barra de cima: alça para arrastar */
+.calc-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 6px 0 10px;
+  background: var(--lateral-2);
+  border-bottom: 1px solid var(--lateral-linha);
+  cursor: grab;
+  user-select: none;
+  touch-action: none; /* permite arrastar com o dedo */
+}
+
+.calc-bar:active {
+  cursor: grabbing;
+}
+
+.calc-grip {
+  font-size: 18px;
+  color: var(--lateral-suave);
+}
+
+.calc-title {
+  flex: 1;
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+
+.calc-close {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--lateral-suave);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.calc-close:hover {
+  color: #ffffff;
+  background: rgba(253, 164, 175, 0.18);
+}
+
+/* Visor */
+.calc-screen {
+  padding: 14px 16px 10px;
+  text-align: right;
+}
+
+.calc-expression {
+  min-height: 1.25em;
+  font-size: var(--t-xs);
+  color: var(--lateral-suave);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calc-display {
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.calc-display--error {
+  color: #fda4af;
+}
+
+/* Teclas */
+.calc-keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 6px 10px 12px;
+}
+
+.calc-key {
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--lateral-texto);
+  font-size: 1.15rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, transform 0.08s ease;
+}
+
+.calc-key:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.calc-key:active {
+  transform: scale(0.95);
+}
+
+.calc-key:focus-visible {
+  outline: 2px solid var(--verde-neon);
+  outline-offset: 2px;
+}
+
+.calc-key--fn {
+  color: var(--verde-neon);
+}
+
+.calc-key--op {
+  background: rgba(52, 211, 153, 0.18);
+  color: var(--verde-neon);
+  font-size: 1.35rem;
+}
+
+.calc-key--op:hover {
+  background: rgba(52, 211, 153, 0.3);
+}
+
+.calc-key--equals {
+  background: var(--verde-neon);
+  color: var(--lateral);
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.calc-key--equals:hover {
+  background: #6ee7b7;
+}
+
+.calc-key--wide {
+  grid-column: span 2;
+}
+
+/* Celular: aparece embaixo, centralizada */
+@media (max-width: 600px) {
+  .calc {
+    top: auto;
+    right: auto;
+    left: 50%;
+    bottom: 16px;
+    width: min(320px, calc(100vw - 24px));
+    transform: translateX(-50%);
+  }
+
+  /* Se a pessoa arrastar, vale a posição do arraste */
+  .calc--moved {
+    bottom: auto;
+    transform: none;
+  }
+
+  @keyframes calc-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
