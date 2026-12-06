@@ -10,6 +10,7 @@ import {
 } from 'react-icons/md'
 import { useState } from 'react'
 import { HiMenu, HiX } from 'react-icons/hi'
+import ProfilePhoto from './ProfilePhoto'
 import './Sidebar.css'
 
 const navItems = [
@@ -48,6 +49,8 @@ export default function Sidebar() {
           <span className="sidebar__mark" aria-hidden="true">R</span>
           <span className="sidebar__name">RibeiroFinance</span>
         </div>
+
+        <ProfilePhoto />
 
         <nav className="sidebar__nav" aria-label="Principal">
           {navItems.map((item) => (

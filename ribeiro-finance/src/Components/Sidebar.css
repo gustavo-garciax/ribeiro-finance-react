@@ -33,7 +33,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 28px 24px 32px;
+  padding: 28px 24px 24px;
 }
 
 .sidebar__mark {

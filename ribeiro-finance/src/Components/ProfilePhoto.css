@@ -1,0 +1,151 @@
+/* ==========================================
+   FOTO DE PERFIL (sidebar)
+   ========================================== */
+
+.profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 0 18px 24px 14px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--pauta);
+}
+
+.profile__avatar {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--papel);
+  box-shadow: 0 0 0 1.5px var(--pauta-forte);
+  color: var(--tinta-3);
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+.profile__avatar:hover {
+  box-shadow: 0 0 0 1.5px var(--tinta);
+}
+
+.profile__avatar:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 3px;
+}
+
+.profile__img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.profile__placeholder {
+  width: 100%;
+  height: 100%;
+  padding: 18px;
+}
+
+.profile__badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--folha);
+  background: var(--tinta);
+  color: var(--folha);
+  font-size: 14px;
+}
+
+.profile__actions {
+  display: flex;
+  gap: 12px;
+}
+
+.profile__action {
+  padding: 2px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--tinta-2);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--pauta-forte);
+  text-underline-offset: 3px;
+}
+
+.profile__action:hover {
+  color: var(--tinta);
+  text-decoration-color: currentColor;
+}
+
+.profile__action--remove:hover {
+  color: var(--vermelho);
+}
+
+.profile__error {
+  font-size: var(--t-xs);
+  color: var(--vermelho);
+  text-align: center;
+}
+
+/* TABLET: só o avatar, menor */
+@media (max-width: 900px) {
+  .profile {
+    margin: 0 12px 20px 8px;
+    padding-bottom: 20px;
+  }
+
+  .profile__avatar {
+    width: 44px;
+    height: 44px;
+  }
+
+  .profile__placeholder {
+    padding: 8px;
+  }
+
+  .profile__badge,
+  .profile__actions,
+  .profile__error {
+    display: none;
+  }
+}
+
+/* MOBILE (gaveta): volta ao tamanho completo */
+@media (max-width: 600px) {
+  .profile {
+    margin: 0 18px 24px 14px;
+    padding-bottom: 24px;
+  }
+
+  .profile__avatar {
+    width: 88px;
+    height: 88px;
+  }
+
+  .profile__placeholder {
+    padding: 18px;
+  }
+
+  .profile__badge {
+    display: grid;
+  }
+
+  .profile__actions {
+    display: flex;
+  }
+
+  .profile__error {
+    display: block;
+  }
+}
