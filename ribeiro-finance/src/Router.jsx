@@ -1,12 +1,11 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import Sidebar from './components/Sidebar'
-import Dashboard from './pages/Dashboard'
-import AdicionarGasto from './pages/AdicionarGasto'
-import Analises from './pages/Analises'
-import Metas from './pages/Metas'
-import Configuracoes from './pages/Configuracoes'
-import NotFound from './pages/NotFound'
-import './Global.css'
+import Sidebar from './Components/Sidebar'
+import Dashboard from './Pages/Dashboard'
+import AdicionarGasto from './Pages/AdicionarGasto'
+import Analises from './Pages/Analises'
+import Metas from './Pages/Metas'
+import Configuracoes from './Pages/Configuracoes'
+import NotFound from './Pages/NotFound'
 
 
 export default function Router() {

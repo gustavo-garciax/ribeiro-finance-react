@@ -1,44 +1,25 @@
 import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer,
-  BarChart, Bar, XAxis, YAxis, CartesianGrid,
+  BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
-import {
-  MdTrendingUp,
-  MdGridView,
-  MdShoppingCart,
-} from 'react-icons/md';
-import {
-  FaUtensils,
-  FaHome,
-  FaCar,
-  FaHeartbeat,
-  FaGamepad,
-  FaGraduationCap,
-  FaEllipsisH,
-} from 'react-icons/fa';
-import { useFinance } from '../contexts/FinanceContext';
+import { MdAdd } from 'react-icons/md';
+import { useFinance } from '../contexts/useFinance';
 import { formatCurrency, formatDate, getCategoryColor, getMonthName } from '../utils/formatters';
 import './Dashboard.css';
 
-// Mapeamento de ícone por categoria
-const CATEGORY_ICON_MAP = {
-  'Alimentação': FaUtensils,
-  'Moradia': FaHome,
-  'Transporte': FaCar,
-  'Saúde': FaHeartbeat,
-  'Lazer': FaGamepad,
-  'Educação': FaGraduationCap,
-  'Outros': FaEllipsisH,
-};
+const now = new Date();
+const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+const monthTitle = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(now);
 
-function getCategoryIconComponent(categoryName) {
-  return CATEGORY_ICON_MAP[categoryName] || FaEllipsisH;
-}
-
-// Label customizado para o gráfico de pizza
-function renderPieLabel({ name, percent }) {
-  return `${name} ${(percent * 100).toFixed(0)}%`;
+function ChartTooltip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="chart-tooltip">
+      <div className="chart-tooltip-label">{label}</div>
+      <div className="chart-tooltip-value">{formatCurrency(payload[0].value)}</div>
+    </div>
+  );
 }
 
 export default function Dashboard() {
@@ -64,198 +45,158 @@ export default function Dashboard() {
       .slice(0, 5);
   }, [transactions]);
 
-  // Cores para o gráfico de pizza
-  const pieColors = useMemo(() => {
-    return categoryTotals.map((item) => getCategoryColor(item.name));
+  // Distribuição por categoria, da maior para a menor
+  const split = useMemo(() => {
+    const sorted = [...categoryTotals].sort((a, b) => b.value - a.value);
+    const sum = sorted.reduce((acc, c) => acc + c.value, 0);
+    return sorted.map((c) => ({
+      ...c,
+      color: getCategoryColor(c.name),
+      share: sum > 0 ? (c.value / sum) * 100 : 0,
+    }));
   }, [categoryTotals]);
 
   // Dados formatados para gráfico de barras
   const barData = useMemo(() => {
     return monthlyTotals.map((item) => {
       const [, monthStr] = item.month.split('-');
-      const monthIndex = parseInt(monthStr, 10) - 1;
       return {
-        name: getMonthName(monthIndex),
+        name: getMonthName(parseInt(monthStr, 10) - 1),
         total: item.total,
+        current: item.month === currentMonthKey,
       };
     });
   }, [monthlyTotals]);
 
   return (
-    <div className="dashboard">
-      <h1 className="dashboard-title">Dashboard</h1>
-      <p className="dashboard-subtitle">Visão geral das suas finanças</p>
+    <div className="dash">
+      {/* Abertura: o total do mês */}
+      <header className="dash-hero">
+        <div>
+          <h1 className="dash-month">{monthTitle}</h1>
+          <p className={`dash-total ${totalExpenses > 0 ? 'money-out' : ''}`}>{formatCurrency(totalExpenses)}</p>
+          <p className="dash-sub">
+            {transactionCount === 0
+              ? 'Nenhum gasto registrado neste mês.'
+              : `gastos em ${transactionCount} ${transactionCount === 1 ? 'lançamento' : 'lançamentos'} neste mês`}
+          </p>
+        </div>
+        <Link to="/adicionar" className="btn btn-primary dash-cta">
+          <MdAdd /> Adicionar gasto
+        </Link>
+      </header>
 
-      {/* Summary Cards */}
-      <div className="summary-cards">
-        <div className="summary-card">
-          <div className="summary-card-info">
-            <span className="summary-card-label">Total Gastos</span>
-            <span className="summary-card-value">{formatCurrency(totalExpenses)}</span>
-          </div>
-          <div className="summary-card-icon green">
-            <MdTrendingUp />
-          </div>
+      {/* Para onde foi o dinheiro */}
+      <section className="panel dash-split" aria-labelledby="split-title">
+        <div className="dash-split-head">
+          <h2 id="split-title" className="panel-title">Para onde foi o dinheiro</h2>
+          <p className="panel-note">
+            {uniqueCategories} {uniqueCategories === 1 ? 'categoria' : 'categorias'}, todo o período
+          </p>
         </div>
 
-        <div className="summary-card">
-          <div className="summary-card-info">
-            <span className="summary-card-label">Categorias</span>
-            <span className="summary-card-value">{uniqueCategories}</span>
-          </div>
-          <div className="summary-card-icon purple">
-            <MdGridView />
-          </div>
-        </div>
-
-        <div className="summary-card">
-          <div className="summary-card-info">
-            <span className="summary-card-label">Transações</span>
-            <span className="summary-card-value">{transactionCount}</span>
-          </div>
-          <div className="summary-card-icon orange">
-            <MdShoppingCart />
-          </div>
-        </div>
-      </div>
-
-      {/* Charts */}
-      <div className="charts-section">
-        {/* Pie Chart - Gastos por Categoria */}
-        <div className="chart-card">
-          <h2 className="chart-card-title">Gastos por Categoria</h2>
-          {categoryTotals.length > 0 ? (
-            <div className="chart-container">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={categoryTotals}
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={90}
-                    dataKey="value"
-                    nameKey="name"
-                    label={renderPieLabel}
-                    labelLine={false}
-                  >
-                    {categoryTotals.map((entry, index) => (
-                      <Cell key={entry.name} fill={pieColors[index]} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(value) => formatCurrency(value)}
-                    contentStyle={{
-                      background: '#1a1a1a',
-                      border: '1px solid #2a2a2a',
-                      borderRadius: '8px',
-                      color: '#ffffff',
-                    }}
-                  />
-                  <Legend
-                    wrapperStyle={{ color: '#888888', fontSize: '12px' }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
+        {split.length > 0 ? (
+          <>
+            <div className="split-bar" role="img" aria-label="Distribuição dos gastos por categoria">
+              {split.map((c) => (
+                <span
+                  key={c.name}
+                  className="split-seg"
+                  style={{ flexGrow: c.value, background: c.color }}
+                  title={`${c.name}: ${formatCurrency(c.value)}`}
+                />
+              ))}
             </div>
-          ) : (
-            <div className="chart-empty">
-              Adicione transações para ver os gráficos
-            </div>
-          )}
-        </div>
+            <ul className="split-legend">
+              {split.map((c) => (
+                <li key={c.name} className="split-item">
+                  <span className="split-dot" style={{ background: c.color }} />
+                  <span className="split-name">{c.name}</span>
+                  <span className="split-share">{c.share.toFixed(0)}%</span>
+                  <span className="split-value">{formatCurrency(c.value)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <div className="empty">
+            Os gastos aparecem aqui por categoria. <Link to="/adicionar">Adicione o primeiro gasto</Link>
+          </div>
+        )}
+      </section>
 
-        {/* Bar Chart - Evolução Mensal */}
-        <div className="chart-card">
-          <h2 className="chart-card-title">Evolução Mensal</h2>
+      <div className="dash-grid">
+        {/* Evolução mensal */}
+        <section className="panel" aria-labelledby="month-title">
+          <h2 id="month-title" className="panel-title">Evolução mensal</h2>
+          <p className="panel-note">Total gasto por mês. O mês atual aparece em vermelho.</p>
           {barData.length > 0 ? (
-            <div className="chart-container">
+            <div className="dash-chart">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={barData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
+                <BarChart data={barData} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+                  <CartesianGrid vertical={false} stroke="#d3dbe2" />
                   <XAxis
                     dataKey="name"
-                    stroke="#888888"
-                    tick={{ fill: '#888888', fontSize: 12 }}
-                    axisLine={{ stroke: '#2a2a2a' }}
+                    tick={{ fill: '#7d8697', fontSize: 12 }}
+                    axisLine={{ stroke: '#b9c4cf' }}
+                    tickLine={false}
                   />
                   <YAxis
-                    stroke="#888888"
-                    tick={{ fill: '#888888', fontSize: 12 }}
-                    axisLine={{ stroke: '#2a2a2a' }}
+                    width={56}
+                    tick={{ fill: '#7d8697', fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(v) => v.toLocaleString('pt-BR')}
                   />
-                  <Tooltip
-                    formatter={(value) => formatCurrency(value)}
-                    contentStyle={{
-                      background: '#1a1a1a',
-                      border: '1px solid #2a2a2a',
-                      borderRadius: '8px',
-                      color: '#ffffff',
-                    }}
-                    cursor={{ fill: 'rgba(34, 197, 94, 0.1)' }}
-                  />
-                  <Bar
-                    dataKey="total"
-                    fill="#22c55e"
-                    radius={[6, 6, 0, 0]}
-                    name="Total"
-                  />
+                  <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(28, 37, 65, 0.05)' }} />
+                  <Bar dataKey="total" radius={[3, 3, 0, 0]} maxBarSize={44} name="Total" isAnimationActive={false}>
+                    {barData.map((d) => (
+                      <Cell key={d.name} fill={d.current ? '#c0362c' : '#1c2541'} />
+                    ))}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="chart-empty">
-              Adicione transações para ver os gráficos
+            <div className="empty">O gráfico aparece quando houver gastos registrados.</div>
+          )}
+        </section>
+
+        {/* Últimos lançamentos: folha pautada */}
+        <section className="panel dash-ledger" aria-labelledby="ledger-title">
+          <div className="ledger-head">
+            <h2 id="ledger-title" className="panel-title">Últimos lançamentos</h2>
+            {recentTransactions.length > 0 && (
+              <span className="panel-note ledger-count">
+                {recentTransactions.length} de {transactions.length}
+              </span>
+            )}
+          </div>
+
+          {recentTransactions.length > 0 ? (
+            <ol className="ledger">
+              {recentTransactions.map((t) => (
+                <li key={t.id} className="ledger-row">
+                  <span className="ledger-date">{formatDate(t.date).slice(0, 5)}</span>
+                  <span className="ledger-desc">
+                    <span className="ledger-text">{t.description}</span>
+                    <span className="ledger-cat">
+                      <span className="split-dot" style={{ background: getCategoryColor(t.category) }} />
+                      {t.category}
+                    </span>
+                  </span>
+                  <span className="ledger-amount money-out">
+                    −{formatCurrency(Math.abs(t.amount))}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <div className="empty">
+              Nenhum lançamento ainda. <Link to="/adicionar">Adicionar gasto</Link>
             </div>
           )}
-        </div>
-      </div>
-
-      {/* Recent Transactions */}
-      <div className="transactions-section">
-        <div className="transactions-header">
-          <h2 className="transactions-title">Últimas Transações</h2>
-          {recentTransactions.length > 0 && (
-            <span className="transactions-count">
-              {recentTransactions.length} de {transactions.length}
-            </span>
-          )}
-        </div>
-
-        {recentTransactions.length > 0 ? (
-          recentTransactions.map((transaction) => {
-            const IconComponent = getCategoryIconComponent(transaction.category);
-            const iconColor = getCategoryColor(transaction.category);
-
-            return (
-              <div key={transaction.id} className="transaction-item">
-                <div
-                  className="transaction-icon"
-                  style={{
-                    background: `${iconColor}20`,
-                    color: iconColor,
-                  }}
-                >
-                  <IconComponent />
-                </div>
-                <div className="transaction-details">
-                  <div className="transaction-description">
-                    {transaction.description}
-                  </div>
-                  <div className="transaction-meta">
-                    {transaction.category} • {formatDate(transaction.date)}
-                  </div>
-                </div>
-                <div className="transaction-amount">
-                  - {formatCurrency(Math.abs(transaction.amount))}
-                </div>
-              </div>
-            );
-          })
-        ) : (
-          <div className="transactions-empty">
-            Nenhuma transação encontrada
-          </div>
-        )}
+        </section>
       </div>
     </div>
   );

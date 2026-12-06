@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MdAdd, MdCheckCircle } from 'react-icons/md';
-import { useFinance } from '../contexts/FinanceContext';
+import { useFinance } from '../contexts/useFinance';
+import { getCategoryColor } from '../utils/formatters';
 import './AdicionarGasto.css';
 
 const CATEGORIES = [
@@ -70,95 +71,93 @@ export default function AdicionarGasto() {
     parseFloat(form.amount) > 0;
 
   return (
-    <div className="adicionar-gasto">
-      <h1 className="adicionar-gasto-title">Adicionar Gasto</h1>
-      <p className="adicionar-gasto-subtitle">Registre uma nova despesa</p>
+    <div className="add-page">
+      <header className="page-head">
+        <h1 className="page-title">Adicionar gasto</h1>
+        <p className="page-lede">Registre uma despesa. Ela entra no total do mês e nas análises.</p>
+      </header>
 
-      <div className="form-card">
-        {showSuccess && (
-          <div className="form-success">
-            <MdCheckCircle size={18} />
-            Gasto adicionado com sucesso!
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label className="form-label" htmlFor="description">
-              Descrição
-            </label>
-            <input
-              id="description"
-              name="description"
-              type="text"
-              className="form-input"
-              placeholder="Ex: Almoço no restaurante"
-              value={form.description}
-              onChange={handleChange}
-              autoComplete="off"
-            />
-          </div>
-
-          <div className="form-group">
-            <label className="form-label" htmlFor="amount">
-              Valor
-            </label>
+      <form className="panel add-form" onSubmit={handleSubmit}>
+        <div className="field add-amount">
+          <label className="field-label" htmlFor="amount">Valor</label>
+          <div className="add-amount-box">
+            <span className="add-amount-prefix" aria-hidden="true">R$</span>
             <input
               id="amount"
               name="amount"
               type="number"
-              className="form-input"
-              placeholder="0.00"
+              inputMode="decimal"
+              className="add-amount-input"
+              placeholder="0,00"
               min="0.01"
               step="0.01"
               value={form.amount}
               onChange={handleChange}
             />
           </div>
+        </div>
 
-          <div className="form-group">
-            <label className="form-label" htmlFor="category">
-              Categoria
-            </label>
-            <select
-              id="category"
-              name="category"
-              className="form-select"
-              value={form.category}
-              onChange={handleChange}
-            >
-              {CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
+        <div className="field">
+          <label className="field-label" htmlFor="description">Descrição</label>
+          <input
+            id="description"
+            name="description"
+            type="text"
+            className="input"
+            placeholder="Ex: Almoço no restaurante"
+            value={form.description}
+            onChange={handleChange}
+            autoComplete="off"
+          />
+        </div>
+
+        <fieldset className="field add-cats">
+          <legend className="field-label">Categoria</legend>
+          <div className="add-chips">
+            {CATEGORIES.map((cat) => (
+              <label
+                key={cat}
+                className={`add-chip ${form.category === cat ? 'add-chip--on' : ''}`}
+                style={{ '--cat': getCategoryColor(cat) }}
+              >
+                <input
+                  type="radio"
+                  name="category"
+                  value={cat}
+                  checked={form.category === cat}
+                  onChange={handleChange}
+                />
+                <span className="add-chip-dot" />
+                {cat}
+              </label>
+            ))}
           </div>
+        </fieldset>
 
-          <div className="form-group">
-            <label className="form-label" htmlFor="date">
-              Data
-            </label>
-            <input
-              id="date"
-              name="date"
-              type="date"
-              className="form-input"
-              value={form.date}
-              onChange={handleChange}
-            />
-          </div>
+        <div className="field add-date">
+          <label className="field-label" htmlFor="date">Data</label>
+          <input
+            id="date"
+            name="date"
+            type="date"
+            className="input"
+            value={form.date}
+            onChange={handleChange}
+          />
+        </div>
 
-          <button
-            type="submit"
-            className="form-submit"
-            disabled={!isValid}
-          >
-            <MdAdd size={20} />
-            Adicionar Gasto
+        <div className="add-actions">
+          <button type="submit" className="btn btn-primary" disabled={!isValid}>
+            <MdAdd /> Adicionar gasto
           </button>
-        </form>
-      </div>
+          {showSuccess && (
+            <div className="notice" role="status">
+              <MdCheckCircle size={18} />
+              Gasto adicionado.
+            </div>
+          )}
+        </div>
+      </form>
     </div>
   );
 }

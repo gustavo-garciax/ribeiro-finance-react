@@ -1,18 +1,17 @@
-import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
-import { generateId } from '../utils/formatters';
+import { useState, useCallback, useMemo, useEffect } from 'react';
+import { generateId, parseDate } from '../utils/formatters';
 import { transactionService } from '../services/api';
-
-const FinanceContext = createContext(null);
+import { FinanceContext } from './financeContextInstance';
 
 // Categorias padrão do sistema
 const DEFAULT_CATEGORIES = [
-  { id: 'cat-1', name: 'Alimentação', icon: 'utensils', color: '#a78bfa' },
-  { id: 'cat-2', name: 'Moradia', icon: 'home', color: '#f472b6' },
-  { id: 'cat-3', name: 'Transporte', icon: 'car', color: '#fb923c' },
-  { id: 'cat-4', name: 'Saúde', icon: 'heart-pulse', color: '#f472b6' },
-  { id: 'cat-5', name: 'Lazer', icon: 'gamepad-2', color: '#22c55e' },
-  { id: 'cat-6', name: 'Educação', icon: 'graduation-cap', color: '#60a5fa' },
-  { id: 'cat-7', name: 'Outros', icon: 'ellipsis', color: '#94a3b8' },
+  { id: 'cat-1', name: 'Alimentação', icon: 'utensils', color: '#C27A2C' },
+  { id: 'cat-2', name: 'Moradia', icon: 'home', color: '#3E5C9A' },
+  { id: 'cat-3', name: 'Transporte', icon: 'car', color: '#7A4E9C' },
+  { id: 'cat-4', name: 'Saúde', icon: 'heart-pulse', color: '#B5486B' },
+  { id: 'cat-5', name: 'Lazer', icon: 'gamepad-2', color: '#2F8A66' },
+  { id: 'cat-6', name: 'Educação', icon: 'graduation-cap', color: '#2A7C99' },
+  { id: 'cat-7', name: 'Outros', icon: 'ellipsis', color: '#8A93A3' },
 ];
 
 // O Supabase devolve colunas "numeric" como texto ("150.00").
@@ -112,7 +111,7 @@ export function FinanceProvider({ children }) {
   const getMonthlyTotals = useCallback(() => {
     const totals = {};
     transactions.forEach((t) => {
-      const date = new Date(t.date);
+      const date = parseDate(t.date);
       const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
       if (!totals[monthKey]) {
         totals[monthKey] = { month: monthKey, total: 0 };
@@ -149,7 +148,7 @@ export function FinanceProvider({ children }) {
 
     return transactions
       .filter((t) => {
-        const date = new Date(t.date);
+        const date = parseDate(t.date);
         return (
           t.type === 'expense' &&
           date.getMonth() === currentMonth &&
@@ -170,7 +169,7 @@ export function FinanceProvider({ children }) {
     const currentYear = now.getFullYear();
 
     return transactions.filter((t) => {
-      const date = new Date(t.date);
+      const date = parseDate(t.date);
       return (
         date.getMonth() === currentMonth &&
         date.getFullYear() === currentYear
@@ -227,13 +226,3 @@ export function FinanceProvider({ children }) {
     </FinanceContext.Provider>
   );
 }
-
-export function useFinance() {
-  const context = useContext(FinanceContext);
-  if (!context) {
-    throw new Error('useFinance deve ser usado dentro de um FinanceProvider');
-  }
-  return context;
-}
-
-export default FinanceContext;

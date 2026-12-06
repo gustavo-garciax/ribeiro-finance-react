@@ -1,210 +1,161 @@
 /* ==========================================
-   CONFIGURAÇÕES PAGE STYLES
+   CONFIGURAÇÕES
    ========================================== */
 
-.config-page {
-  max-width: 700px;
-}
-
-.config-section {
-  background: #1a1a1a;
-  border: 1px solid #2a2a2a;
-  border-radius: 12px;
-  padding: 24px;
-  margin-bottom: 20px;
-}
-
-.config-section__title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #ffffff;
-  margin-bottom: 8px;
-}
-
-.config-section__description {
-  font-size: 14px;
-  color: #666;
-  margin-bottom: 20px;
-}
-
-/* Categories List */
-.config-categories {
+.cfg-sections {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: 24px;
+  max-width: 920px;
 }
 
-.config-category-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
-  background: #0d0d0d;
-  border: 1px solid #2a2a2a;
-  border-radius: 8px;
+/* Cada seção: título à esquerda, conteúdo à direita */
+.cfg-section {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 32px;
 }
 
-.config-category-item__info {
+.cfg-intro .panel-note {
+  margin-bottom: 0;
+}
+
+.cfg-cats {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  column-gap: 24px;
+  border-top: 1px solid var(--pauta-forte);
+}
+
+.cfg-cat {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--pauta);
 }
 
-.config-category-item__dot {
-  width: 12px;
-  height: 12px;
+.cfg-dot {
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
-.config-category-item__name {
-  font-size: 14px;
-  color: #ffffff;
+.cfg-cat-name {
+  flex: 1;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.config-category-item__delete {
-  background: none;
-  border: none;
-  color: #666;
+.cfg-delete {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--tinta-3);
   font-size: 18px;
   cursor: pointer;
-  padding: 4px;
+  opacity: 0.6;
+  transition: opacity 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.cfg-cat:hover .cfg-delete,
+.cfg-delete:focus-visible {
+  opacity: 1;
+}
+
+.cfg-delete:hover {
+  color: var(--vermelho);
+  background: var(--vermelho-claro);
+}
+
+.cfg-add {
   display: flex;
-  align-items: center;
-  border-radius: 4px;
-  transition: all 0.2s ease;
+  gap: 8px;
+  margin-top: 20px;
 }
 
-.config-category-item__delete:hover {
-  color: #ef4444;
-  background: rgba(239, 68, 68, 0.1);
-}
-
-/* Add Category Form */
-.config-add-category__inputs {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-.config-input {
+.cfg-add .input {
   flex: 1;
-  background: #0d0d0d;
-  border: 1px solid #2a2a2a;
-  border-radius: 8px;
-  padding: 10px 14px;
-  color: #ffffff;
-  font-size: 14px;
-  font-family: inherit;
-  outline: none;
-  transition: border-color 0.2s ease;
+  min-width: 0;
 }
 
-.config-input:focus {
-  border-color: #22c55e;
-}
-
-.config-input::placeholder {
-  color: #555;
-}
-
-.config-color-input {
-  width: 40px;
-  height: 40px;
-  border: 1px solid #2a2a2a;
-  border-radius: 8px;
-  background: #0d0d0d;
+.cfg-color {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  padding: 4px;
+  border: 1px solid var(--pauta-forte);
+  border-radius: var(--raio-sm);
+  background: var(--folha);
   cursor: pointer;
-  padding: 2px;
 }
 
-.config-add-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: #22c55e;
-  color: #000;
-  border: none;
-  border-radius: 8px;
-  padding: 10px 16px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.2s ease;
-  font-family: inherit;
+.cfg-color::-webkit-color-swatch-wrapper {
+  padding: 0;
 }
 
-.config-add-btn:hover {
-  background: #16a34a;
+.cfg-color::-webkit-color-swatch {
+  border: 0;
+  border-radius: 4px;
 }
 
-.config-success {
-  color: #22c55e;
-  font-size: 13px;
+.cfg-color::-moz-color-swatch {
+  border: 0;
+  border-radius: 4px;
+}
+
+.cfg-add .btn {
+  height: 46px;
+}
+
+.cfg-notice {
   margin-top: 12px;
-  font-weight: 500;
 }
 
-/* Data section */
-.config-data-info__text {
-  font-size: 14px;
-  color: #ffffff;
-  margin-bottom: 8px;
+.cfg-text {
+  font-size: var(--t-sm);
 }
 
-.config-data-info__text code {
-  background: #0d0d0d;
+.cfg-hint {
+  margin-top: 4px;
+  font-size: var(--t-sm);
+  color: var(--tinta-3);
+}
+
+.cfg-hint code {
+  font-size: 0.85em;
   padding: 2px 6px;
   border-radius: 4px;
-  font-size: 13px;
-  color: #22c55e;
+  background: var(--papel);
+  color: var(--tinta);
 }
 
-.config-data-info__hint {
-  font-size: 13px;
-  color: #666;
+@media (max-width: 900px) {
+  .cfg-section {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
 }
 
-.config-data-info__hint code {
-  background: #0d0d0d;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 12px;
-  color: #22c55e;
-}
-
-/* About */
-.config-about p {
-  font-size: 14px;
-  color: #ffffff;
-  margin-bottom: 4px;
-}
-
-.config-about__desc {
-  color: #666 !important;
-}
-
-/* ==========================================
-   RESPONSIVE
-   ========================================== */
 @media (max-width: 600px) {
-  .config-add-category__inputs {
-    flex-direction: column;
+  .cfg-add {
+    flex-wrap: wrap;
   }
 
-  .config-input {
-    width: 100%;
+  .cfg-add .input {
+    flex-basis: calc(100% - 54px);
   }
 
-  .config-color-input {
+  .cfg-add .btn {
     width: 100%;
-    height: 36px;
-  }
-
-  .config-add-btn {
-    width: 100%;
-    justify-content: center;
   }
 }

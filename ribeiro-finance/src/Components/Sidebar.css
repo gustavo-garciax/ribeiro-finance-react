@@ -1,229 +1,232 @@
 /* ==========================================
-   SIDEBAR STYLES
+   SIDEBAR: margem da caderneta
+   A linha vermelha dupla separa a margem da folha,
+   como no papel de livro-caixa.
    ========================================== */
 
 .sidebar {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 220px;
-  height: 100vh;
-  background-color: #0f0f0f;
-  border-right: 1px solid #1a1a1a;
+  inset: 0 auto 0 0;
+  width: var(--sidebar-w);
   display: flex;
   flex-direction: column;
+  background: var(--folha);
   z-index: 100;
   overflow-y: auto;
 }
 
-/* Header */
-.sidebar__header {
-  padding: 28px 20px 20px;
+/* margem vermelha dupla */
+.sidebar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  border-left: 1.5px solid var(--vermelho);
+  border-right: 1.5px solid var(--vermelho);
+  pointer-events: none;
 }
 
+/* Marca */
 .sidebar__brand {
-  font-size: 20px;
-  font-weight: 700;
-  color: #22c55e;
-  margin: 0;
-  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 24px 32px;
 }
 
-.sidebar__subtitle {
-  font-size: 12px;
-  color: #666;
-  margin-top: 4px;
+.sidebar__mark {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--tinta);
+  color: var(--folha);
+  font-weight: 900;
+  font-size: 1.05rem;
 }
 
-/* Navigation */
+.sidebar__name {
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--tinta);
+  white-space: nowrap;
+}
+
+/* Navegação */
 .sidebar__nav {
   flex: 1;
-  padding: 8px 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
+  padding: 0 18px 0 14px;
 }
 
 .sidebar__link {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
-  border-radius: 10px;
-  color: #999;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: var(--raio-sm);
+  color: var(--tinta-2);
   text-decoration: none;
-  font-size: 14px;
+  font-size: var(--t-sm);
   font-weight: 500;
-  transition: all 0.2s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .sidebar__link:hover {
-  color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.05);
+  color: var(--tinta);
+  background: var(--papel);
 }
 
-.sidebar__link--active {
-  color: #ffffff;
-  background-color: #22c55e;
-}
-
+.sidebar__link--active,
 .sidebar__link--active:hover {
-  background-color: #16a34a;
+  color: var(--tinta);
+  background: var(--papel);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--tinta);
 }
 
-.sidebar__link-icon {
-  font-size: 20px;
+.sidebar__icon {
   display: flex;
-  align-items: center;
+  font-size: 20px;
   flex-shrink: 0;
 }
 
-.sidebar__link-label {
+.sidebar__label {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Footer - Total Card */
-.sidebar__footer {
-  padding: 16px 12px 24px;
-}
-
-.sidebar__total-card {
-  background: linear-gradient(135deg, #166534, #15803d);
-  border-radius: 12px;
-  padding: 16px;
+/* Total do mês */
+.sidebar__total {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
+  margin: 24px 18px 28px 14px;
+  padding: 16px 12px 0;
+  border-top: 1px solid var(--pauta);
 }
 
 .sidebar__total-label {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.7);
-  font-weight: 500;
+  font-size: var(--t-xs);
+  color: var(--tinta-3);
 }
 
 .sidebar__total-value {
-  font-size: 22px;
-  font-weight: 700;
-  color: #ffffff;
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--tinta);
+  white-space: nowrap;
 }
 
-/* Mobile toggle button */
-.sidebar-mobile-toggle {
+/* Botão do menu (mobile) */
+.sidebar-toggle {
   display: none;
   position: fixed;
   top: 16px;
   left: 16px;
   z-index: 200;
-  background: #1a1a1a;
-  border: 1px solid #2a2a2a;
-  border-radius: 8px;
-  color: #ffffff;
-  font-size: 24px;
-  padding: 8px;
-  cursor: pointer;
+  width: 44px;
+  height: 44px;
   align-items: center;
   justify-content: center;
+  background: var(--folha);
+  border: 1px solid var(--pauta-forte);
+  border-radius: var(--raio-sm);
+  color: var(--tinta);
+  font-size: 22px;
+  cursor: pointer;
 }
 
-/* Mobile overlay */
 .sidebar-overlay {
   display: none;
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.6);
+  inset: 0;
+  background: rgba(28, 37, 65, 0.35);
   z-index: 90;
 }
 
 /* ==========================================
-   RESPONSIVE - TABLET
+   TABLET: só ícones
    ========================================== */
 @media (max-width: 900px) {
-  .sidebar {
-    width: 72px;
-  }
-
   .sidebar__brand {
-    font-size: 14px;
-    text-align: center;
+    justify-content: center;
+    padding: 24px 0 28px;
   }
 
-  .sidebar__subtitle {
+  .sidebar__name,
+  .sidebar__label,
+  .sidebar__total {
     display: none;
   }
 
-  .sidebar__link-label {
-    display: none;
+  .sidebar__nav {
+    padding: 0 12px 0 8px;
   }
 
   .sidebar__link {
     justify-content: center;
-    padding: 12px;
+    padding: 0;
   }
 
-  .sidebar__link-icon {
+  .sidebar__icon {
     font-size: 22px;
-  }
-
-  .sidebar__total-card {
-    padding: 12px 8px;
-    align-items: center;
-    text-align: center;
-  }
-
-  .sidebar__total-label {
-    font-size: 10px;
-  }
-
-  .sidebar__total-value {
-    font-size: 14px;
   }
 }
 
 /* ==========================================
-   RESPONSIVE - MOBILE
+   MOBILE: gaveta
    ========================================== */
 @media (max-width: 600px) {
   .sidebar {
-    width: 260px;
+    width: 272px;
     transform: translateX(-100%);
-    transition: transform 0.3s ease;
-    box-shadow: none;
+    transition: transform 0.25s ease;
   }
 
   .sidebar--open {
     transform: translateX(0);
-    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
+    box-shadow: 8px 0 32px rgba(28, 37, 65, 0.18);
   }
 
-  .sidebar__link-label {
+  .sidebar__brand {
+    justify-content: flex-start;
+    padding: 24px 24px 28px 72px;
+  }
+
+  .sidebar__name,
+  .sidebar__label {
     display: inline;
+  }
+
+  .sidebar__total {
+    display: flex;
+  }
+
+  .sidebar__nav {
+    padding: 0 18px 0 14px;
   }
 
   .sidebar__link {
     justify-content: flex-start;
-    padding: 12px 16px;
+    padding: 0 12px;
   }
 
-  .sidebar-mobile-toggle {
+  .sidebar-toggle {
     display: flex;
   }
 
   .sidebar-overlay {
-    display: block;
-  }
-
-  .sidebar__brand {
-    font-size: 20px;
-    text-align: left;
-  }
-
-  .sidebar__subtitle {
     display: block;
   }
 }

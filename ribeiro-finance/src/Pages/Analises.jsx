@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import {
   MdRestaurant,
   MdHome,
@@ -17,7 +18,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { useFinance } from '../contexts/FinanceContext';
+import { useFinance } from '../contexts/useFinance';
 import { formatCurrency, getMonthName, getCategoryColor } from '../utils/formatters';
 import './Analises.css';
 
@@ -34,9 +35,9 @@ const CATEGORY_ICONS = {
 function CustomTooltip({ active, payload, label }) {
   if (active && payload && payload.length) {
     return (
-      <div className="analises-tooltip">
-        <p className="analises-tooltip-label">{label}</p>
-        <p className="analises-tooltip-value">{formatCurrency(payload[0].value)}</p>
+      <div className="chart-tooltip">
+        <div className="chart-tooltip-label">{label}</div>
+        <div className="chart-tooltip-value">{formatCurrency(payload[0].value)}</div>
       </div>
     );
   }
@@ -69,95 +70,91 @@ export default function Analises() {
 
   const hasData = transactions.length > 0;
 
+  const grandTotal = useMemo(
+    () => categoryTotals.reduce((acc, c) => acc + c.value, 0),
+    [categoryTotals]
+  );
+
+  const header = (
+    <header className="page-head">
+      <h1 className="page-title">Análises</h1>
+      <p className="page-lede">Quanto você gastou em cada categoria e como os meses se comparam.</p>
+    </header>
+  );
+
   if (!hasData) {
     return (
-      <div className="analises-page">
-        <h1 className="analises-title">Análises Detalhadas</h1>
-        <div className="analises-empty">
-          <p>Adicione transações para ver as análises</p>
+      <div className="an-page">
+        {header}
+        <div className="empty">
+          As análises aparecem quando houver gastos. <Link to="/adicionar">Adicionar gasto</Link>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="analises-page">
-      <h1 className="analises-title">Análises Detalhadas</h1>
+    <div className="an-page">
+      {header}
 
-      <div className="analises-grid">
+      <div className="an-grid">
         {/* Distribuição por Categoria */}
-        <div className="analises-card">
-          <h2 className="analises-card-title">Distribuição por Categoria</h2>
-          <div className="analises-category-list">
+        <section className="panel" aria-labelledby="an-cat-title">
+          <h2 id="an-cat-title" className="panel-title">Por categoria</h2>
+          <p className="panel-note">Todo o período, total de {formatCurrency(grandTotal)}</p>
+
+          <ul className="an-cats">
             {categoryTotals.map((category) => {
               const IconComponent = CATEGORY_ICONS[category.name] || MdMoreHoriz;
               const color = getCategoryColor(category.name);
               const widthPercent =
-                maxCategoryValue > 0
-                  ? (category.value / maxCategoryValue) * 100
-                  : 0;
+                maxCategoryValue > 0 ? (category.value / maxCategoryValue) * 100 : 0;
+              const share = grandTotal > 0 ? (category.value / grandTotal) * 100 : 0;
 
               return (
-                <div key={category.name} className="analises-category-row">
-                  <div className="analises-category-info">
-                    <div
-                      className="analises-category-icon"
-                      style={{ color }}
-                    >
-                      <IconComponent size={20} />
-                    </div>
-                    <span className="analises-category-name">
-                      {category.name}
-                    </span>
-                  </div>
-                  <span className="analises-category-amount">
-                    {formatCurrency(category.value)}
+                <li key={category.name} className="an-cat" style={{ '--cat': color }}>
+                  <span className="an-cat-icon" aria-hidden="true">
+                    <IconComponent size={18} />
                   </span>
-                  <div className="analises-progress-track">
-                    <div
-                      className="analises-progress-fill"
-                      style={{
-                        width: `${widthPercent}%`,
-                        backgroundColor: color,
-                      }}
-                    />
-                  </div>
-                </div>
+                  <span className="an-cat-name">{category.name}</span>
+                  <span className="an-cat-share">{share.toFixed(0)}%</span>
+                  <span className="an-cat-amount">{formatCurrency(category.value)}</span>
+                  <span className="an-track">
+                    <span className="an-fill" style={{ width: `${widthPercent}%` }} />
+                  </span>
+                </li>
               );
             })}
-          </div>
-        </div>
+          </ul>
+        </section>
 
         {/* Comparação Mensal */}
-        <div className="analises-card">
-          <h2 className="analises-card-title">Comparação Mensal</h2>
-          <div className="analises-chart-container">
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={monthlyTotals}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
+        <section className="panel" aria-labelledby="an-month-title">
+          <h2 id="an-month-title" className="panel-title">Mês a mês</h2>
+          <p className="panel-note">Total gasto em cada mês</p>
+          <div className="an-chart">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={monthlyTotals} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+                <CartesianGrid vertical={false} stroke="#d3dbe2" />
                 <XAxis
                   dataKey="name"
-                  stroke="#888"
-                  tick={{ fill: '#888', fontSize: 12 }}
+                  tick={{ fill: '#7d8697', fontSize: 12 }}
+                  axisLine={{ stroke: '#b9c4cf' }}
+                  tickLine={false}
                 />
                 <YAxis
-                  stroke="#888"
-                  tick={{ fill: '#888', fontSize: 12 }}
-                  tickFormatter={(value) =>
-                    `R$ ${value.toLocaleString('pt-BR')}`
-                  }
+                  width={72}
+                  tick={{ fill: '#7d8697', fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={(value) => `R$ ${value.toLocaleString('pt-BR')}`}
                 />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar
-                  dataKey="total"
-                  fill="#22c55e"
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={50}
-                />
+                <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(28, 37, 65, 0.05)' }} />
+                <Bar dataKey="total" fill="#1c2541" radius={[3, 3, 0, 0]} maxBarSize={44} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );
