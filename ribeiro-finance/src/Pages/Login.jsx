@@ -1,20 +1,70 @@
-import { useState } from 'react';
-import {
-  MdCheckCircle,
-  MdOutlineInsights,
-  MdOutlineFlag,
-  MdOutlineReceiptLong,
-  MdVisibility,
-  MdVisibilityOff,
-} from 'react-icons/md';
+import { useEffect, useState } from 'react';
+import { MdCheckCircle, MdVisibility, MdVisibilityOff } from 'react-icons/md';
 import { useAuth } from '../contexts/useAuth';
 import './Login.css';
 
-const FEATURES = [
-  { icon: <MdOutlineReceiptLong />, text: 'Lance cada gasto em poucos segundos' },
-  { icon: <MdOutlineInsights />, text: 'Veja para onde o dinheiro está indo' },
-  { icon: <MdOutlineFlag />, text: 'Crie metas e acompanhe o progresso' },
+// Fotos do carrossel (ficam em public/login/).
+// "position" escolhe qual parte da foto aparece quando ela é cortada para
+// caber no painel: valores mais baixos mostram mais o topo (o rosto).
+const SLIDES = [
+  { src: '/login/foto-1.jpg', position: 'center 35%' },
+  { src: '/login/foto-2.jpg', position: 'center 30%' },
+  { src: '/login/foto-3.jpg', position: 'center 25%' },
+  { src: '/login/foto-4.jpg', position: 'center 30%' },
+  { src: '/login/foto-5.jpg', position: 'center 40%' },
 ];
+
+const SLIDE_MS = 5000; // tempo de cada foto
+
+function LoginCarousel() {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  // Troca de foto sozinha. Para quando o mouse está em cima, e não roda
+  // para quem pediu "reduzir movimento" no sistema.
+  useEffect(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (paused || reduceMotion) return;
+    const timer = setInterval(() => {
+      setIndex((i) => (i + 1) % SLIDES.length);
+    }, SLIDE_MS);
+    return () => clearInterval(timer);
+  }, [paused]);
+
+  return (
+    <div
+      className="login-carousel"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      <div className="login-slides" aria-hidden="true">
+        {SLIDES.map((slide, i) => (
+          <img
+            key={slide.src}
+            src={slide.src}
+            alt=""
+            className={`login-slide ${i === index ? 'login-slide--on' : ''}`}
+            style={{ objectPosition: slide.position }}
+            decoding="async"
+          />
+        ))}
+      </div>
+
+      <div className="login-dots" role="group" aria-label="Fotos">
+        {SLIDES.map((slide, i) => (
+          <button
+            key={slide.src}
+            type="button"
+            className={`login-dot ${i === index ? 'login-dot--on' : ''}`}
+            onClick={() => setIndex(i)}
+            aria-label={`Mostrar foto ${i + 1} de ${SLIDES.length}`}
+            aria-current={i === index ? 'true' : undefined}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 // Traduz os erros do Supabase Auth para mensagens claras
 function getErrorMessage(err) {
@@ -109,29 +159,15 @@ export default function Login() {
 
   return (
     <div className="login">
-      {/* Lado da marca */}
+      {/* Lado da marca: carrossel de fotos com o logo por cima */}
       <aside className="login-brand">
+        <LoginCarousel />
+        <div className="login-shade" aria-hidden="true" />
+
         <div className="login-logo">
           <span className="login-mark" aria-hidden="true">R</span>
           <span className="login-logo-name">RibeiroFinance</span>
         </div>
-
-        <div className="login-pitch">
-          <h1 className="login-headline">
-            Seu dinheiro,<br />
-            <span className="login-headline-accent">anotado com clareza.</span>
-          </h1>
-          <ul className="login-features">
-            {FEATURES.map((f) => (
-              <li key={f.text} className="login-feature">
-                <span className="login-feature-icon" aria-hidden="true">{f.icon}</span>
-                {f.text}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <p className="login-foot">Controle financeiro pessoal</p>
       </aside>
 
       {/* Formulário */}
@@ -157,7 +193,7 @@ export default function Login() {
           </div>
 
           <header className="login-head">
-            <h2 className="login-title">{isSignup ? 'Crie sua conta' : 'Bem-vindo de volta'}</h2>
+            <h1 className="login-title">{isSignup ? 'Crie sua conta' : 'Bem-vindo de volta'}</h1>
             <p className="login-sub">
               {isSignup
                 ? 'Leva menos de um minuto. Seus gastos ficam salvos na sua conta.'
