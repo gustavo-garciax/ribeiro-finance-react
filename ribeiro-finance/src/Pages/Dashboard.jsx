@@ -129,29 +129,29 @@ export default function Dashboard() {
         {/* Evolução mensal */}
         <section className="panel" aria-labelledby="month-title">
           <h2 id="month-title" className="panel-title">Evolução mensal</h2>
-          <p className="panel-note">Total gasto por mês. O mês atual aparece em vermelho.</p>
+          <p className="panel-note">Total gasto por mês. O mês atual aparece em verde forte.</p>
           {barData.length > 0 ? (
             <div className="dash-chart">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={barData} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke="#d3dbe2" />
+                  <CartesianGrid vertical={false} stroke="#d3ecdd" />
                   <XAxis
                     dataKey="name"
-                    tick={{ fill: '#7d8697', fontSize: 12 }}
-                    axisLine={{ stroke: '#b9c4cf' }}
+                    tick={{ fill: '#5f7d6d', fontSize: 12 }}
+                    axisLine={{ stroke: '#a7d7ba' }}
                     tickLine={false}
                   />
                   <YAxis
                     width={56}
-                    tick={{ fill: '#7d8697', fontSize: 12 }}
+                    tick={{ fill: '#5f7d6d', fontSize: 12 }}
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={(v) => v.toLocaleString('pt-BR')}
                   />
-                  <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(28, 37, 65, 0.05)' }} />
-                  <Bar dataKey="total" radius={[3, 3, 0, 0]} maxBarSize={44} name="Total" isAnimationActive={false}>
+                  <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(16, 185, 129, 0.08)' }} />
+                  <Bar dataKey="total" radius={[6, 6, 0, 0]} maxBarSize={44} name="Total" isAnimationActive={false}>
                     {barData.map((d) => (
-                      <Cell key={d.name} fill={d.current ? '#c0362c' : '#1c2541'} />
+                      <Cell key={d.name} fill={d.current ? '#059669' : '#6ee7b7'} />
                     ))}
                   </Bar>
                 </BarChart>

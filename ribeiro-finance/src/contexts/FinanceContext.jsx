@@ -5,13 +5,13 @@ import { FinanceContext } from './financeContextInstance';
 
 // Categorias padrão do sistema
 const DEFAULT_CATEGORIES = [
-  { id: 'cat-1', name: 'Alimentação', icon: 'utensils', color: '#C27A2C' },
-  { id: 'cat-2', name: 'Moradia', icon: 'home', color: '#3E5C9A' },
-  { id: 'cat-3', name: 'Transporte', icon: 'car', color: '#7A4E9C' },
-  { id: 'cat-4', name: 'Saúde', icon: 'heart-pulse', color: '#B5486B' },
-  { id: 'cat-5', name: 'Lazer', icon: 'gamepad-2', color: '#2F8A66' },
-  { id: 'cat-6', name: 'Educação', icon: 'graduation-cap', color: '#2A7C99' },
-  { id: 'cat-7', name: 'Outros', icon: 'ellipsis', color: '#8A93A3' },
+  { id: 'cat-1', name: 'Alimentação', icon: 'utensils', color: '#F97316' },
+  { id: 'cat-2', name: 'Moradia', icon: 'home', color: '#3B82F6' },
+  { id: 'cat-3', name: 'Transporte', icon: 'car', color: '#8B5CF6' },
+  { id: 'cat-4', name: 'Saúde', icon: 'heart-pulse', color: '#EC4899' },
+  { id: 'cat-5', name: 'Lazer', icon: 'gamepad-2', color: '#10B981' },
+  { id: 'cat-6', name: 'Educação', icon: 'graduation-cap', color: '#06B6D4' },
+  { id: 'cat-7', name: 'Outros', icon: 'ellipsis', color: '#94A3B8' },
 ];
 
 // O Supabase devolve colunas "numeric" como texto ("150.00").

@@ -6,7 +6,7 @@ import './Configuracoes.css'
 export default function Configuracoes() {
   const { categories, addCategory, removeCategory } = useFinance()
   const [newCategory, setNewCategory] = useState('')
-  const [newColor, setNewColor] = useState('#3E5C9A')
+  const [newColor, setNewColor] = useState('#10B981')
   const [showSuccess, setShowSuccess] = useState(false)
 
   const handleAddCategory = (e) => {
@@ -19,7 +19,7 @@ export default function Configuracoes() {
     })
 
     setNewCategory('')
-    setNewColor('#3E5C9A')
+    setNewColor('#10B981')
     setShowSuccess(true)
     setTimeout(() => setShowSuccess(false), 2000)
   }

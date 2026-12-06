@@ -86,13 +86,13 @@ export function getCategoryIcon(categoryName) {
 
 // Mapeamento de categorias para cores
 const CATEGORY_COLORS = {
-  'Alimentação': '#C27A2C',
-  'Moradia': '#3E5C9A',
-  'Transporte': '#7A4E9C',
-  'Saúde': '#B5486B',
-  'Lazer': '#2F8A66',
-  'Educação': '#2A7C99',
-  'Outros': '#8A93A3',
+  'Alimentação': '#F97316',
+  'Moradia': '#3B82F6',
+  'Transporte': '#8B5CF6',
+  'Saúde': '#EC4899',
+  'Lazer': '#10B981',
+  'Educação': '#06B6D4',
+  'Outros': '#94A3B8',
 };
 
 /**
@@ -100,5 +100,5 @@ const CATEGORY_COLORS = {
  * @param {string} categoryName - Nome da categoria
  */
 export function getCategoryColor(categoryName) {
-  return CATEGORY_COLORS[categoryName] || '#8A93A3';
+  return CATEGORY_COLORS[categoryName] || '#94A3B8';
 }

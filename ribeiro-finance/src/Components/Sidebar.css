@@ -1,7 +1,5 @@
 /* ==========================================
-   SIDEBAR: margem da caderneta
-   A linha vermelha dupla separa a margem da folha,
-   como no papel de livro-caixa.
+   SIDEBAR: verde-escuro com destaques em verde-neon
    ========================================== */
 
 .sidebar {
@@ -10,21 +8,25 @@
   width: var(--sidebar-w);
   display: flex;
   flex-direction: column;
-  background: var(--folha);
+  background: linear-gradient(180deg, var(--lateral-2) 0%, var(--lateral) 100%);
+  color: var(--lateral-texto);
   z-index: 100;
   overflow-y: auto;
 }
 
-/* margem vermelha dupla */
+.sidebar :focus-visible {
+  outline-color: var(--verde-neon);
+}
+
+/* filete verde-neon na borda */
 .sidebar::after {
   content: '';
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
-  width: 6px;
-  border-left: 1.5px solid var(--vermelho);
-  border-right: 1.5px solid var(--vermelho);
+  width: 3px;
+  background: linear-gradient(180deg, var(--verde-neon), var(--verde-vivo));
   pointer-events: none;
 }
 
@@ -43,8 +45,8 @@
   display: grid;
   place-items: center;
   border-radius: 7px;
-  background: var(--tinta);
-  color: var(--folha);
+  background: var(--verde-neon);
+  color: var(--lateral);
   font-weight: 900;
   font-size: 1.05rem;
 }
@@ -53,7 +55,7 @@
   font-size: 1.125rem;
   font-weight: 800;
   letter-spacing: -0.03em;
-  color: var(--tinta);
+  color: var(--lateral-texto);
   white-space: nowrap;
 }
 
@@ -73,7 +75,7 @@
   height: 42px;
   padding: 0 12px;
   border-radius: var(--raio-sm);
-  color: var(--tinta-2);
+  color: var(--lateral-suave);
   text-decoration: none;
   font-size: var(--t-sm);
   font-weight: 500;
@@ -81,16 +83,20 @@
 }
 
 .sidebar__link:hover {
-  color: var(--tinta);
-  background: var(--papel);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .sidebar__link--active,
 .sidebar__link--active:hover {
-  color: var(--tinta);
-  background: var(--papel);
+  color: #ffffff;
+  background: rgba(52, 211, 153, 0.2);
   font-weight: 700;
-  box-shadow: inset 3px 0 0 var(--tinta);
+  box-shadow: inset 3px 0 0 var(--verde-neon);
+}
+
+.sidebar__link--active .sidebar__icon {
+  color: var(--verde-neon);
 }
 
 .sidebar__icon {
@@ -112,20 +118,25 @@
   gap: 2px;
   margin: 24px 18px 28px 14px;
   padding: 16px 12px 0;
-  border-top: 1px solid var(--pauta);
+  border-top: 1px solid var(--lateral-linha);
 }
 
 .sidebar__total-label {
   font-size: var(--t-xs);
-  color: var(--tinta-3);
+  color: var(--lateral-suave);
 }
 
 .sidebar__total-value {
   font-size: 1.375rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: var(--tinta);
+  color: var(--lateral-texto);
   white-space: nowrap;
+}
+
+/* vermelho claro: legível sobre o fundo verde-escuro */
+.sidebar__total-value.money-out {
+  color: #fda4af;
 }
 
 /* Botão do menu (mobile) */
@@ -139,19 +150,20 @@
   height: 44px;
   align-items: center;
   justify-content: center;
-  background: var(--folha);
-  border: 1px solid var(--pauta-forte);
+  background: var(--primaria);
+  border: none;
   border-radius: var(--raio-sm);
-  color: var(--tinta);
+  color: #ffffff;
   font-size: 22px;
   cursor: pointer;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
 }
 
 .sidebar-overlay {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(28, 37, 65, 0.35);
+  background: rgba(var(--tinta-rgb), 0.45);
   z-index: 90;
 }
 
@@ -196,7 +208,7 @@
 
   .sidebar--open {
     transform: translateX(0);
-    box-shadow: 8px 0 32px rgba(28, 37, 65, 0.18);
+    box-shadow: 8px 0 32px rgba(var(--tinta-rgb), 0.3);
   }
 
   .sidebar__brand {

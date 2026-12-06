@@ -1,21 +1,35 @@
 /* ==========================================
-   RIBEIROFINANCE: "caderneta"
-   Papel pautado, tinta azul, vermelho de débito.
+   RIBEIROFINANCE: paleta esmeralda
+   Verde vivo como cor principal, vermelho forte para gastos.
    ========================================== */
 
 :root {
   /* Paleta */
-  --papel: #ecefe9;        /* fundo: papel de livro-caixa */
-  --folha: #f8faf6;        /* superfícies */
-  --tinta: #1c2541;        /* texto principal: tinta de caneta */
-  --tinta-2: #4f5a70;      /* texto secundário */
-  --tinta-3: #7d8697;      /* texto terciário / eixos */
-  --pauta: #d3dbe2;        /* linhas da pauta */
-  --pauta-forte: #b9c4cf;
-  --vermelho: #c0362c;     /* débito / margem */
-  --vermelho-claro: #f3dcd8;
-  --verde: #2f6b4f;        /* economizado */
-  --verde-claro: #dbe8df;
+  --papel: #effaf4;        /* fundo: menta bem claro */
+  --folha: #ffffff;        /* superfícies (cards) */
+  --tinta: #0b2e1f;        /* texto principal: verde quase preto */
+  --tinta-rgb: 11, 46, 31; /* mesma cor, para sombras com transparência */
+  --tinta-2: #3b5a4a;      /* texto secundário */
+  --tinta-3: #5f7d6d;      /* texto terciário / eixos */
+  --pauta: #d3ecdd;        /* linhas e bordas */
+  --pauta-forte: #a7d7ba;
+  --vermelho: #e11d48;     /* gastos */
+  --vermelho-claro: #ffe0e7;
+  --verde: #047857;        /* texto verde (bom contraste) */
+  --verde-vivo: #10b981;   /* preenchimentos, gráficos, destaques */
+  --verde-neon: #34d399;   /* destaques sobre fundo escuro */
+  --verde-claro: #d1fae5;
+
+  /* Botão principal */
+  --primaria: #059669;
+  --primaria-hover: #047857;
+
+  /* Barra lateral */
+  --lateral: #064e3b;
+  --lateral-2: #065f46;
+  --lateral-texto: #ecfdf5;
+  --lateral-suave: rgba(236, 253, 245, 0.72);
+  --lateral-linha: rgba(236, 253, 245, 0.14);
 
   /* Tipografia */
   --fonte: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
@@ -72,7 +86,7 @@ textarea {
 }
 
 ::selection {
-  background: var(--vermelho-claro);
+  background: var(--verde-claro);
   color: var(--tinta);
 }
 
@@ -118,8 +132,10 @@ textarea {
 .panel {
   background: var(--folha);
   border: 1px solid var(--pauta);
+  border-top: 3px solid var(--verde-vivo);
   border-radius: var(--raio);
   padding: 28px;
+  box-shadow: 0 1px 2px rgba(var(--tinta-rgb), 0.04), 0 8px 24px rgba(var(--tinta-rgb), 0.05);
 }
 
 .panel-title {
@@ -157,12 +173,13 @@ textarea {
 }
 
 .btn-primary {
-  background: var(--tinta);
-  color: var(--folha);
+  background: var(--primaria);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #2b3760;
+  background: var(--primaria-hover);
 }
 
 .btn-primary:disabled {
@@ -178,7 +195,8 @@ textarea {
 }
 
 .btn-ghost:hover:not(:disabled) {
-  border-color: var(--tinta);
+  border-color: var(--primaria);
+  color: var(--primaria);
 }
 
 .btn-ghost:disabled {
@@ -221,8 +239,8 @@ textarea {
 
 .input:focus {
   outline: none;
-  border-color: var(--tinta);
-  box-shadow: 0 0 0 3px rgba(28, 37, 65, 0.12);
+  border-color: var(--verde-vivo);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
 }
 
 .input[type='date'] {
@@ -274,7 +292,7 @@ textarea {
 }
 
 .empty a {
-  color: var(--tinta);
+  color: var(--verde);
   font-weight: 700;
 }
 
@@ -289,7 +307,7 @@ textarea {
 }
 
 .chart-tooltip-label {
-  color: #b7c0d6;
+  color: var(--verde-neon);
   font-size: var(--t-xs);
 }
 

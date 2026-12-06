@@ -21,7 +21,7 @@
 }
 
 .add-amount-box:focus-within {
-  border-color: var(--tinta);
+  border-color: var(--verde-vivo);
 }
 
 .add-amount-prefix {
@@ -92,7 +92,7 @@
 }
 
 .add-chip:hover {
-  border-color: var(--tinta-3);
+  border-color: var(--verde-vivo);
   color: var(--tinta);
 }
 
@@ -116,10 +116,15 @@
 
 .add-chip--on,
 .add-chip--on:hover {
-  border-color: var(--tinta);
-  background: var(--tinta);
-  color: var(--folha);
+  border-color: var(--primaria);
+  background: var(--primaria);
+  color: #ffffff;
   font-weight: 700;
+}
+
+/* bolinha da categoria com contorno branco sobre o chip verde */
+.add-chip--on .add-chip-dot {
+  box-shadow: 0 0 0 2px #ffffff;
 }
 
 .add-date {
