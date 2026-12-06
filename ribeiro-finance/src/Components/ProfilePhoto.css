@@ -64,6 +64,34 @@
   font-size: 14px;
 }
 
+.profile__who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  margin-top: 4px;
+  text-align: center;
+}
+
+.profile__name,
+.profile__email {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile__name {
+  font-size: var(--t-md);
+  font-weight: 700;
+  color: var(--lateral-texto);
+}
+
+.profile__email {
+  font-size: var(--t-xs);
+  color: var(--lateral-suave);
+}
+
 .profile__actions {
   display: flex;
   gap: 12px;
@@ -116,6 +144,7 @@
   }
 
   .profile__badge,
+  .profile__who,
   .profile__actions,
   .profile__error {
     display: none;
@@ -142,6 +171,7 @@
     display: grid;
   }
 
+  .profile__who,
   .profile__actions {
     display: flex;
   }

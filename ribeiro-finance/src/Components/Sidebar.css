@@ -139,6 +139,35 @@
   color: #fda4af;
 }
 
+/* Sair */
+.sidebar__logout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 42px;
+  margin: 0 18px 24px 14px;
+  padding: 0 12px;
+  border: 1px solid var(--lateral-linha);
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--lateral-suave);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.sidebar__logout:hover:not(:disabled) {
+  color: #ffffff;
+  border-color: #fda4af;
+  background: rgba(253, 164, 175, 0.12);
+}
+
+.sidebar__logout:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 /* Botão do menu (mobile) */
 .sidebar-toggle {
   display: none;
@@ -191,6 +220,12 @@
     padding: 0;
   }
 
+  .sidebar__logout {
+    justify-content: center;
+    margin: 20px 12px 20px 8px;
+    padding: 0;
+  }
+
   .sidebar__icon {
     font-size: 22px;
   }
@@ -231,6 +266,12 @@
 
   .sidebar__link {
     justify-content: flex-start;
+    padding: 0 12px;
+  }
+
+  .sidebar__logout {
+    justify-content: flex-start;
+    margin: 0 18px 24px 14px;
     padding: 0 12px;
   }
 

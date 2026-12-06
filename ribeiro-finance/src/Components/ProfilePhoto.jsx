@@ -2,12 +2,16 @@ import { useRef, useState } from 'react'
 import { MdPerson, MdPhotoCamera } from 'react-icons/md'
 import './ProfilePhoto.css'
 
-const STORAGE_KEY = 'ribeiro-finance:foto-perfil'
 const SIZE = 256 // px: a foto é recortada em quadrado e reduzida para caber no localStorage
 
-function loadPhoto() {
+// Cada usuário tem sua própria foto salva neste navegador
+function storageKeyFor(userId) {
+  return `ribeiro-finance:foto-perfil:${userId ?? 'anonimo'}`
+}
+
+function loadPhoto(key) {
   try {
-    return localStorage.getItem(STORAGE_KEY)
+    return localStorage.getItem(key)
   } catch {
     return null
   }
@@ -36,8 +40,9 @@ async function resizeToSquare(file) {
   return canvas.toDataURL('image/jpeg', 0.85)
 }
 
-export default function ProfilePhoto() {
-  const [photo, setPhoto] = useState(loadPhoto)
+export default function ProfilePhoto({ userId, name, email }) {
+  const STORAGE_KEY = storageKeyFor(userId)
+  const [photo, setPhoto] = useState(() => loadPhoto(STORAGE_KEY))
   const [error, setError] = useState('')
   const inputRef = useRef(null)
 
@@ -87,6 +92,13 @@ export default function ProfilePhoto() {
           <MdPhotoCamera />
         </span>
       </button>
+
+      {name && (
+        <div className="profile__who">
+          <span className="profile__name">{name}</span>
+          {email && <span className="profile__email">{email}</span>}
+        </div>
+      )}
 
       <div className="profile__actions">
         <button type="button" className="profile__action" onClick={openPicker}>

@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useFinance } from '../contexts/useFinance'
+import { useAuth } from '../contexts/useAuth'
 import { formatCurrency } from '../utils/formatters'
 import {
   MdOutlineSpaceDashboard,
@@ -7,6 +8,7 @@ import {
   MdOutlineInsights,
   MdOutlineFlag,
   MdOutlineSettings,
+  MdLogout,
 } from 'react-icons/md'
 import { useState } from 'react'
 import { HiMenu, HiX } from 'react-icons/hi'
@@ -25,9 +27,22 @@ const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(new
 
 export default function Sidebar() {
   const { getTotalExpenses } = useFinance()
+  const { user, signOut } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
 
   const totalExpenses = getTotalExpenses()
+  const userName = user?.user_metadata?.name || user?.email?.split('@')[0] || ''
+
+  const handleSignOut = async () => {
+    setSigningOut(true)
+    try {
+      await signOut() // o Router manda para /login quando a sessão acaba
+    } catch (err) {
+      console.error('Erro ao sair:', err)
+      setSigningOut(false)
+    }
+  }
 
   return (
     <>
@@ -50,7 +65,7 @@ export default function Sidebar() {
           <span className="sidebar__name">RibeiroFinance</span>
         </div>
 
-        <ProfilePhoto />
+        <ProfilePhoto userId={user?.id} name={userName} email={user?.email} />
 
         <nav className="sidebar__nav" aria-label="Principal">
           {navItems.map((item) => (
@@ -74,6 +89,17 @@ export default function Sidebar() {
           <span className="sidebar__total-label">Gasto em {monthName}</span>
           <span className={`sidebar__total-value ${totalExpenses > 0 ? 'money-out' : ''}`}>{formatCurrency(totalExpenses)}</span>
         </div>
+
+        <button
+          type="button"
+          className="sidebar__logout"
+          onClick={handleSignOut}
+          disabled={signingOut}
+          title="Sair da conta"
+        >
+          <span className="sidebar__icon"><MdLogout /></span>
+          <span className="sidebar__label">{signingOut ? 'Saindo…' : 'Sair'}</span>
+        </button>
       </aside>
     </>
   )
