@@ -1,9 +1,9 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
-import { MdAdd } from 'react-icons/md';
+import { MdAdd, MdDeleteOutline } from 'react-icons/md';
 import { useFinance } from '../contexts/useFinance';
 import { formatCurrency, formatDate, getCategoryColor, getMonthName } from '../utils/formatters';
 import './Dashboard.css';
@@ -30,7 +30,13 @@ export default function Dashboard() {
     getTransactionCount,
     getCategoryTotals,
     getMonthlyTotals,
+    removeTransaction,
   } = useFinance();
+
+  const [showAll, setShowAll] = useState(false);
+  const [confirmingId, setConfirmingId] = useState(null); // lançamento pedindo confirmação
+  const [deletingId, setDeletingId] = useState(null);     // lançamento sendo apagado agora
+  const [deleteError, setDeleteError] = useState('');
 
   const totalExpenses = getTotalExpenses();
   const uniqueCategories = getUniqueCategories();
@@ -38,12 +44,27 @@ export default function Dashboard() {
   const categoryTotals = getCategoryTotals();
   const monthlyTotals = getMonthlyTotals();
 
-  // Últimas 5 transações
-  const recentTransactions = useMemo(() => {
-    return [...transactions]
-      .sort((a, b) => new Date(b.date) - new Date(a.date))
-      .slice(0, 5);
+  // Lançamentos do mais novo para o mais antigo
+  const sortedTransactions = useMemo(() => {
+    return [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
   }, [transactions]);
+
+  // Por padrão mostra só os 5 últimos; "Ver todos" mostra a lista inteira
+  const recentTransactions = showAll ? sortedTransactions : sortedTransactions.slice(0, 5);
+
+  const handleDelete = async (id) => {
+    setDeletingId(id);
+    setDeleteError('');
+    try {
+      await removeTransaction(id);
+      setConfirmingId(null);
+    } catch (err) {
+      console.error('Erro ao apagar lançamento:', err);
+      setDeleteError('Não foi possível apagar o lançamento. Tente de novo.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   // Distribuição por categoria, da maior para a menor
   const split = useMemo(() => {
@@ -188,6 +209,39 @@ export default function Dashboard() {
                   <span className="ledger-amount money-out">
                     −{formatCurrency(Math.abs(t.amount))}
                   </span>
+                  {confirmingId === t.id ? (
+                    <span className="ledger-confirm">
+                      <button
+                        type="button"
+                        className="ledger-confirm-yes"
+                        onClick={() => handleDelete(t.id)}
+                        disabled={deletingId === t.id}
+                      >
+                        {deletingId === t.id ? 'Apagando…' : 'Apagar'}
+                      </button>
+                      <button
+                        type="button"
+                        className="ledger-confirm-no"
+                        onClick={() => setConfirmingId(null)}
+                        disabled={deletingId === t.id}
+                      >
+                        Cancelar
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="ledger-delete"
+                      onClick={() => {
+                        setConfirmingId(t.id);
+                        setDeleteError('');
+                      }}
+                      aria-label={`Apagar lançamento: ${t.description}`}
+                      title="Apagar lançamento"
+                    >
+                      <MdDeleteOutline />
+                    </button>
+                  )}
                 </li>
               ))}
             </ol>
@@ -195,6 +249,20 @@ export default function Dashboard() {
             <div className="empty">
               Nenhum lançamento ainda. <Link to="/adicionar">Adicionar gasto</Link>
             </div>
+          )}
+
+          {deleteError && (
+            <p className="ledger-error" role="alert">{deleteError}</p>
+          )}
+
+          {transactions.length > 5 && (
+            <button
+              type="button"
+              className="btn btn-ghost ledger-toggle"
+              onClick={() => setShowAll(!showAll)}
+            >
+              {showAll ? 'Mostrar só os 5 últimos' : `Ver todos os ${transactions.length} lançamentos`}
+            </button>
           )}
         </section>
       </div>

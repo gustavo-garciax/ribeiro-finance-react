@@ -154,7 +154,7 @@
 
 .ledger-row {
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr) auto;
+  grid-template-columns: 60px minmax(0, 1fr) auto auto;
   align-items: center;
   min-height: 56px;
   border-bottom: 1px solid var(--pauta);
@@ -192,6 +192,83 @@
   white-space: nowrap;
 }
 
+/* Apagar lançamento */
+.ledger-delete {
+  width: 36px;
+  height: 36px;
+  margin-left: 8px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--tinta-3);
+  font-size: 20px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ledger-delete:hover {
+  background: var(--vermelho-claro);
+  color: var(--vermelho);
+}
+
+.ledger-confirm {
+  display: flex;
+  gap: 6px;
+  margin-left: 8px;
+}
+
+.ledger-confirm-yes,
+.ledger-confirm-no {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--raio-sm);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ledger-confirm-yes {
+  border: 1px solid var(--vermelho);
+  background: var(--vermelho);
+  color: #ffffff;
+}
+
+.ledger-confirm-yes:hover:not(:disabled) {
+  background: #be123c;
+}
+
+.ledger-confirm-no {
+  border: 1px solid var(--pauta-forte);
+  background: var(--folha);
+  color: var(--tinta-2);
+}
+
+.ledger-confirm-no:hover:not(:disabled) {
+  border-color: var(--tinta-3);
+  color: var(--tinta);
+}
+
+.ledger-confirm-yes:disabled,
+.ledger-confirm-no:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.ledger-error {
+  margin-top: 12px;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--vermelho);
+}
+
+.ledger-toggle {
+  width: 100%;
+  margin-top: 16px;
+}
+
 /* ==========================================
    RESPONSIVO
    ========================================== */
@@ -220,7 +297,14 @@
   }
 
   .ledger-row {
-    grid-template-columns: 48px minmax(0, 1fr) auto;
+    grid-template-columns: 48px minmax(0, 1fr) auto auto;
+  }
+
+  /* no celular, os botões de confirmar descem para uma linha própria */
+  .ledger-confirm {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    margin: 0 0 10px;
   }
 
   .ledger-desc {

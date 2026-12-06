@@ -21,8 +21,17 @@ export const transactionService = {
   },
 
   delete: async (id) => {
-    const { error } = await supabase.from('transactions').delete().eq('id', id);
+    // .select() devolve as linhas apagadas: se vier vazio, o Supabase
+    // não apagou nada (ex.: política de RLS bloqueando o DELETE).
+    const { data, error } = await supabase
+      .from('transactions')
+      .delete()
+      .eq('id', id)
+      .select();
     if (error) throw error;
+    if (!data || data.length === 0) {
+      throw new Error('Nenhum lançamento foi apagado (verifique as permissões de DELETE no Supabase).');
+    }
     return id;
   },
 };
