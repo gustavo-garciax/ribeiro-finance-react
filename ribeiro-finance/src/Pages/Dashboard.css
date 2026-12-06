@@ -192,11 +192,16 @@
   white-space: nowrap;
 }
 
-/* Apagar lançamento */
-.ledger-delete {
+/* Editar / apagar lançamento */
+.ledger-actions {
+  display: flex;
+  gap: 2px;
+  margin-left: 8px;
+}
+
+.ledger-action {
   width: 36px;
   height: 36px;
-  margin-left: 8px;
   display: grid;
   place-items: center;
   border: none;
@@ -208,7 +213,12 @@
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.ledger-delete:hover {
+.ledger-action--edit:hover {
+  background: var(--verde-claro);
+  color: var(--verde);
+}
+
+.ledger-action--delete:hover {
   background: var(--vermelho-claro);
   color: var(--vermelho);
 }

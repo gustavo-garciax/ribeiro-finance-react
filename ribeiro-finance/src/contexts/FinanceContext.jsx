@@ -59,6 +59,18 @@ export function FinanceProvider({ children }) {
     return newTransaction;
   }, []);
 
+  const updateTransaction = useCallback(async (id, transaction) => {
+    const saved = await transactionService.update(id, {
+      description: transaction.description,
+      amount: transaction.amount,
+      category: transaction.category,
+      date: transaction.date,
+    });
+    const updated = normalizeTransaction(saved);
+    setTransactions((prev) => prev.map((t) => (t.id === id ? updated : t)));
+    return updated;
+  }, []);
+
   const removeTransaction = useCallback(async (id) => {
     await transactionService.delete(id);
     setTransactions((prev) => prev.filter((t) => t.id !== id));
@@ -186,6 +198,7 @@ export function FinanceProvider({ children }) {
       loading,
       error,
       addTransaction,
+      updateTransaction,
       removeTransaction,
       addCategory,
       removeCategory,
@@ -206,6 +219,7 @@ export function FinanceProvider({ children }) {
       loading,
       error,
       addTransaction,
+      updateTransaction,
       removeTransaction,
       addCategory,
       removeCategory,

@@ -20,6 +20,18 @@ export const transactionService = {
     return data;
   },
 
+  update: async (id, updates) => {
+    // .single() dá erro se nenhuma linha for alterada (ex.: RLS bloqueando o UPDATE)
+    const { data, error } = await supabase
+      .from('transactions')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
   delete: async (id) => {
     // .select() devolve as linhas apagadas: se vier vazio, o Supabase
     // não apagou nada (ex.: política de RLS bloqueando o DELETE).

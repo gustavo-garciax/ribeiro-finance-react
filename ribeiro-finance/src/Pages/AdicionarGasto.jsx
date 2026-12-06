@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { MdAdd, MdCheckCircle } from 'react-icons/md';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { MdAdd, MdCheck, MdCheckCircle } from 'react-icons/md';
 import { useFinance } from '../contexts/useFinance';
 import { getCategoryColor } from '../utils/formatters';
 import './AdicionarGasto.css';
@@ -29,10 +30,66 @@ const INITIAL_FORM = {
   date: getTodayDate(),
 };
 
+// Monta o estado do formulário a partir de um lançamento já salvo
+function formFromTransaction(t) {
+  return {
+    description: t.description ?? '',
+    amount: String(Math.abs(t.amount)),
+    category: t.category || 'Outros',
+    date: String(t.date).slice(0, 10), // "AAAA-MM-DD" para o <input type="date">
+  };
+}
+
+/**
+ * Rota /adicionar → formulário vazio.
+ * Rota /editar/:id → mesmo formulário, preenchido com o lançamento.
+ */
 export default function AdicionarGasto() {
-  const { addTransaction } = useFinance();
-  const [form, setForm] = useState(INITIAL_FORM);
+  const { id } = useParams();
+  const { transactions, loading } = useFinance();
+
+  if (!id) return <GastoForm />;
+
+  if (loading) {
+    return (
+      <div className="add-page">
+        <p className="page-lede">Carregando lançamento…</p>
+      </div>
+    );
+  }
+
+  const transaction = transactions.find((t) => String(t.id) === id);
+
+  if (!transaction) {
+    return (
+      <div className="add-page">
+        <header className="page-head">
+          <h1 className="page-title">Lançamento não encontrado</h1>
+          <p className="page-lede">Ele pode ter sido apagado.</p>
+        </header>
+        <Link to="/" className="btn btn-ghost">Voltar para a visão geral</Link>
+      </div>
+    );
+  }
+
+  // key: se trocar de lançamento, o formulário recomeça com os dados certos
+  return <GastoForm key={transaction.id} transaction={transaction} />;
+}
+
+function GastoForm({ transaction }) {
+  const isEditing = Boolean(transaction);
+  const { addTransaction, updateTransaction } = useFinance();
+  const navigate = useNavigate();
+  const [form, setForm] = useState(() =>
+    isEditing ? formFromTransaction(transaction) : INITIAL_FORM
+  );
   const [showSuccess, setShowSuccess] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  // Se o lançamento tiver uma categoria criada pelo usuário, ela aparece como opção
+  const categoryOptions = CATEGORIES.includes(form.category)
+    ? CATEGORIES
+    : [...CATEGORIES, form.category];
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -47,21 +104,30 @@ export default function AdicionarGasto() {
       return;
     }
 
-    try {
-      await addTransaction({
-        description: form.description.trim(),
-        amount,
-        category: form.category,
-        date: form.date,
-        type: 'expense',
-      });
+    const data = {
+      description: form.description.trim(),
+      amount,
+      category: form.category,
+      date: form.date,
+    };
 
+    setSaving(true);
+    try {
+      if (isEditing) {
+        await updateTransaction(transaction.id, data);
+        navigate('/');
+        return;
+      }
+
+      await addTransaction({ ...data, type: 'expense' });
       setForm({ ...INITIAL_FORM, date: getTodayDate() });
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
     } catch (err) {
       console.error('Erro ao salvar gasto:', err);
       alert('Não foi possível salvar o gasto. Tente novamente.');
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -73,8 +139,12 @@ export default function AdicionarGasto() {
   return (
     <div className="add-page">
       <header className="page-head">
-        <h1 className="page-title">Adicionar gasto</h1>
-        <p className="page-lede">Registre uma despesa. Ela entra no total do mês e nas análises.</p>
+        <h1 className="page-title">{isEditing ? 'Editar gasto' : 'Adicionar gasto'}</h1>
+        <p className="page-lede">
+          {isEditing
+            ? 'Corrija o valor, a descrição, a categoria ou a data e salve.'
+            : 'Registre uma despesa. Ela entra no total do mês e nas análises.'}
+        </p>
       </header>
 
       <form className="panel add-form" onSubmit={handleSubmit}>
@@ -114,7 +184,7 @@ export default function AdicionarGasto() {
         <fieldset className="field add-cats">
           <legend className="field-label">Categoria</legend>
           <div className="add-chips">
-            {CATEGORIES.map((cat) => (
+            {categoryOptions.map((cat) => (
               <label
                 key={cat}
                 className={`add-chip ${form.category === cat ? 'add-chip--on' : ''}`}
@@ -147,9 +217,18 @@ export default function AdicionarGasto() {
         </div>
 
         <div className="add-actions">
-          <button type="submit" className="btn btn-primary" disabled={!isValid}>
-            <MdAdd /> Adicionar gasto
-          </button>
+          {isEditing ? (
+            <>
+              <button type="submit" className="btn btn-primary" disabled={!isValid || saving}>
+                <MdCheck /> {saving ? 'Salvando…' : 'Salvar alterações'}
+              </button>
+              <Link to="/" className="btn btn-ghost">Cancelar</Link>
+            </>
+          ) : (
+            <button type="submit" className="btn btn-primary" disabled={!isValid || saving}>
+              <MdAdd /> {saving ? 'Salvando…' : 'Adicionar gasto'}
+            </button>
+          )}
           {showSuccess && (
             <div className="notice" role="status">
               <MdCheckCircle size={18} />

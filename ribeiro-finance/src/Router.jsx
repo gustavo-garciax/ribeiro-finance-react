@@ -16,6 +16,7 @@ export default function Router() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/adicionar" element={<AdicionarGasto />} />
+          <Route path="/editar/:id" element={<AdicionarGasto />} />
           <Route path="/analises" element={<Analises />} />
           <Route path="/metas" element={<Metas />} />
           <Route path="/configuracoes" element={<Configuracoes />} />

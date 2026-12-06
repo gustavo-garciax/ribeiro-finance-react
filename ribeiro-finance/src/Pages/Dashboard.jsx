@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
-import { MdAdd, MdDeleteOutline } from 'react-icons/md';
+import { MdAdd, MdDeleteOutline, MdEdit } from 'react-icons/md';
 import { useFinance } from '../contexts/useFinance';
 import { formatCurrency, formatDate, getCategoryColor, getMonthName } from '../utils/formatters';
 import './Dashboard.css';
@@ -229,18 +229,28 @@ export default function Dashboard() {
                       </button>
                     </span>
                   ) : (
-                    <button
-                      type="button"
-                      className="ledger-delete"
-                      onClick={() => {
-                        setConfirmingId(t.id);
-                        setDeleteError('');
-                      }}
-                      aria-label={`Apagar lançamento: ${t.description}`}
-                      title="Apagar lançamento"
-                    >
-                      <MdDeleteOutline />
-                    </button>
+                    <span className="ledger-actions">
+                      <Link
+                        to={`/editar/${t.id}`}
+                        className="ledger-action ledger-action--edit"
+                        aria-label={`Editar lançamento: ${t.description}`}
+                        title="Editar lançamento"
+                      >
+                        <MdEdit />
+                      </Link>
+                      <button
+                        type="button"
+                        className="ledger-action ledger-action--delete"
+                        onClick={() => {
+                          setConfirmingId(t.id);
+                          setDeleteError('');
+                        }}
+                        aria-label={`Apagar lançamento: ${t.description}`}
+                        title="Apagar lançamento"
+                      >
+                        <MdDeleteOutline />
+                      </button>
+                    </span>
                   )}
                 </li>
               ))}
