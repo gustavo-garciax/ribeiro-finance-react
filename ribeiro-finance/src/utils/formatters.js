@@ -1,4 +1,17 @@
 /**
+ * Converte uma data em Date no fuso local.
+ * "2026-12-05" vira 5 de dezembro à meia-noite local. Com `new Date("2026-12-05")`
+ * a string seria lida como UTC e, no Brasil, viraria 4 de dezembro às 21h.
+ */
+export function parseDate(value) {
+  if (typeof value === 'string') {
+    const m = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+  return new Date(value);
+}
+
+/**
  * Formata um valor numérico como moeda brasileira (Real).
  * Exemplo: 1234.56 → "R$ 1.234,56"
  */
@@ -13,7 +26,7 @@ export function formatCurrency(value) {
  * Formata uma string de data para o padrão brasileiro "dd/mm/yyyy".
  */
 export function formatDate(dateString) {
-  const date = new Date(dateString);
+  const date = parseDate(dateString);
   return new Intl.DateTimeFormat('pt-BR', {
     day: '2-digit',
     month: '2-digit',
@@ -25,7 +38,7 @@ export function formatDate(dateString) {
  * Formata uma string de data no formato curto "dd/mm/yyyy".
  */
 export function formatDateShort(dateString) {
-  const date = new Date(dateString);
+  const date = parseDate(dateString);
   return new Intl.DateTimeFormat('pt-BR', {
     day: '2-digit',
     month: '2-digit',
@@ -73,13 +86,13 @@ export function getCategoryIcon(categoryName) {
 
 // Mapeamento de categorias para cores
 const CATEGORY_COLORS = {
-  'Alimentação': '#a78bfa',
-  'Moradia': '#f472b6',
-  'Transporte': '#fb923c',
-  'Saúde': '#f472b6',
-  'Lazer': '#22c55e',
-  'Educação': '#60a5fa',
-  'Outros': '#94a3b8',
+  'Alimentação': '#F97316',
+  'Moradia': '#3B82F6',
+  'Transporte': '#8B5CF6',
+  'Saúde': '#EC4899',
+  'Lazer': '#10B981',
+  'Educação': '#06B6D4',
+  'Outros': '#94A3B8',
 };
 
 /**
@@ -87,5 +100,5 @@ const CATEGORY_COLORS = {
  * @param {string} categoryName - Nome da categoria
  */
 export function getCategoryColor(categoryName) {
-  return CATEGORY_COLORS[categoryName] || '#94a3b8';
+  return CATEGORY_COLORS[categoryName] || '#94A3B8';
 }

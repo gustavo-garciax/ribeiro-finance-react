@@ -1,0 +1,370 @@
+/* ==========================================
+   LOGIN
+   Painel verde da marca à esquerda, formulário à direita.
+   ========================================== */
+
+.login {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+}
+
+/* ---------- Lado da marca ---------- */
+.login-brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+  padding: 48px 56px;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(52, 211, 153, 0.35), transparent 45%),
+    radial-gradient(circle at 10% 90%, rgba(16, 185, 129, 0.3), transparent 50%),
+    linear-gradient(160deg, var(--lateral-2) 0%, var(--lateral) 100%);
+  color: var(--lateral-texto);
+  overflow: hidden;
+  isolation: isolate; /* as camadas abaixo ficam presas dentro do painel */
+}
+
+/* ---------- Carrossel de fotos (fundo do painel) ---------- */
+.login-carousel {
+  position: absolute;
+  inset: 0;
+}
+
+.login-slides {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.login-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.06);
+  transition: opacity 1s ease, transform 6s ease-out;
+}
+
+.login-slide--on {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Camada verde por cima das fotos: escura só no topo (logo) e
+   bem de leve embaixo (bolinhas); o meio mostra a foto limpa */
+.login-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(6, 78, 59, 0.75) 0%,
+      rgba(6, 78, 59, 0.1) 25%,
+      rgba(6, 78, 59, 0) 50%,
+      rgba(6, 78, 59, 0.1) 80%,
+      rgba(4, 47, 36, 0.55) 100%
+    );
+}
+
+/* O logo fica acima das fotos */
+.login-logo {
+  position: relative;
+  z-index: 2;
+}
+
+/* Bolinhas para trocar de foto, centralizadas embaixo */
+.login-dots {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 40px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+
+.login-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(236, 253, 245, 0.45);
+  cursor: pointer;
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.login-dot:hover {
+  background: rgba(236, 253, 245, 0.8);
+}
+
+.login-dot--on,
+.login-dot--on:hover {
+  width: 28px;
+  background: var(--verde-neon);
+}
+
+.login-dot:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+/* filete verde-neon na borda, igual à barra lateral */
+.login-brand::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--verde-neon), var(--verde-vivo));
+  z-index: 3;
+}
+
+.login-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.login-mark {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--verde-neon);
+  color: var(--lateral);
+  font-weight: 900;
+  font-size: 1.3rem;
+}
+
+.login-logo-name {
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.login-logo-name {
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); /* legível sobre qualquer foto */
+}
+
+/* ---------- Formulário ---------- */
+.login-main {
+  display: grid;
+  place-items: center;
+  padding: 48px 32px;
+  background: var(--papel);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--folha);
+  border: 1px solid var(--pauta);
+  border-top: 3px solid var(--verde-vivo);
+  border-radius: var(--raio);
+  padding: 32px;
+  box-shadow: 0 1px 2px rgba(var(--tinta-rgb), 0.04), 0 16px 40px rgba(var(--tinta-rgb), 0.08);
+}
+
+/* Abas Entrar / Criar conta */
+.login-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  margin-bottom: 28px;
+  border-radius: var(--raio-sm);
+  background: var(--papel);
+  box-shadow: inset 0 0 0 1px var(--pauta);
+}
+
+.login-tab {
+  height: 38px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--tinta-2);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.login-tab:hover {
+  color: var(--tinta);
+}
+
+.login-tab--on,
+.login-tab--on:hover {
+  background: var(--folha);
+  color: var(--verde);
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(var(--tinta-rgb), 0.12);
+}
+
+.login-head {
+  margin-bottom: 24px;
+}
+
+.login-title {
+  font-size: var(--t-xl);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.login-sub {
+  margin-top: 6px;
+  font-size: var(--t-sm);
+  color: var(--tinta-2);
+}
+
+.login-notice {
+  align-items: flex-start;
+  margin-bottom: 20px;
+  line-height: 1.4;
+}
+
+.login-notice svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Senha com botão de mostrar/esconder */
+.login-password {
+  position: relative;
+}
+
+.login-password .input {
+  padding-right: 48px;
+}
+
+.login-eye {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--tinta-3);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.login-eye:hover {
+  color: var(--verde);
+  background: var(--verde-claro);
+}
+
+.login-error {
+  padding: 10px 14px;
+  border-radius: var(--raio-sm);
+  background: var(--vermelho-claro);
+  color: var(--vermelho);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
+.login-submit {
+  width: 100%;
+  height: 48px;
+  margin-top: 4px;
+  font-size: var(--t-md);
+}
+
+.login-switch {
+  margin-top: 24px;
+  text-align: center;
+  font-size: var(--t-sm);
+  color: var(--tinta-2);
+}
+
+.login-link {
+  border: none;
+  background: none;
+  padding: 0;
+  font-weight: 700;
+  color: var(--verde);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--pauta-forte);
+  text-underline-offset: 3px;
+}
+
+.login-link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Tela de "carregando" enquanto verifica a sessão */
+.auth-loading {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  color: var(--tinta-3);
+  font-size: var(--t-sm);
+}
+
+/* ==========================================
+   RESPONSIVO
+   ========================================== */
+@media (max-width: 900px) {
+  .login {
+    grid-template-columns: 1fr;
+  }
+
+  /* No celular/tablet o painel vira um "banner" alto em cima do formulário */
+  .login-brand {
+    gap: 24px;
+    min-height: 420px;
+    padding: 32px 24px 36px;
+  }
+
+  .login-brand::after {
+    top: auto;
+    left: 0;
+    width: auto;
+    height: 3px;
+    background: linear-gradient(90deg, var(--verde-neon), var(--verde-vivo));
+  }
+
+  .login-dots {
+    bottom: 24px;
+  }
+
+  .login-main {
+    place-items: start center;
+    padding: 32px 18px 48px;
+  }
+}
+
+@media (max-width: 600px) {
+  .login-brand {
+    min-height: 340px;
+  }
+
+  .login-dots {
+    bottom: 18px;
+  }
+
+  .login-card {
+    padding: 24px 20px;
+  }
+}

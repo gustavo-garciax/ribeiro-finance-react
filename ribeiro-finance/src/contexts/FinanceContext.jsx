@@ -1,19 +1,7 @@
-import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
-import { generateId } from '../utils/formatters';
-import { transactionService } from '../services/api';
-
-const FinanceContext = createContext(null);
-
-// Categorias padrão do sistema
-const DEFAULT_CATEGORIES = [
-  { id: 'cat-1', name: 'Alimentação', icon: 'utensils', color: '#a78bfa' },
-  { id: 'cat-2', name: 'Moradia', icon: 'home', color: '#f472b6' },
-  { id: 'cat-3', name: 'Transporte', icon: 'car', color: '#fb923c' },
-  { id: 'cat-4', name: 'Saúde', icon: 'heart-pulse', color: '#f472b6' },
-  { id: 'cat-5', name: 'Lazer', icon: 'gamepad-2', color: '#22c55e' },
-  { id: 'cat-6', name: 'Educação', icon: 'graduation-cap', color: '#60a5fa' },
-  { id: 'cat-7', name: 'Outros', icon: 'ellipsis', color: '#94a3b8' },
-];
+import { useState, useCallback, useMemo, useEffect } from 'react';
+import { parseDate, getCategoryColor as getDefaultCategoryColor } from '../utils/formatters';
+import { transactionService, goalService, categoryService } from '../services/api';
+import { FinanceContext } from './financeContextInstance';
 
 // O Supabase devolve colunas "numeric" como texto ("150.00").
 // Aqui convertemos para número para o resto do app não quebrar.
@@ -21,26 +9,57 @@ function normalizeTransaction(t) {
   return { ...t, amount: Number(t.amount) };
 }
 
+// No banco as colunas são snake_case; no app usamos camelCase.
+function normalizeGoal(g) {
+  return {
+    id: g.id,
+    name: g.name,
+    targetAmount: Number(g.target_amount),
+    currentAmount: Number(g.current_amount),
+    deadline: g.deadline,
+  };
+}
+
 export function FinanceProvider({ children }) {
   const [transactions, setTransactions] = useState([]);
-  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
+  const [categories, setCategories] = useState([]);
   const [goals, setGoals] = useState([]);
   const [monthlyData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Carrega as transações do banco quando o app abre
+  // Carrega gastos, metas e categorias do banco quando o app abre.
+  // allSettled: se uma tabela falhar, as outras ainda carregam.
   useEffect(() => {
     async function load() {
-      try {
-        const data = await transactionService.getAll();
-        setTransactions(data.map(normalizeTransaction));
-      } catch (err) {
-        console.error('Erro ao carregar transações:', err);
-        setError(err);
-      } finally {
-        setLoading(false);
+      const [txResult, goalsResult, catsResult] = await Promise.allSettled([
+        transactionService.getAll(),
+        goalService.getAll(),
+        categoryService.getAll(),
+      ]);
+
+      if (txResult.status === 'fulfilled') {
+        setTransactions(txResult.value.map(normalizeTransaction));
+      } else {
+        console.error('Erro ao carregar transações:', txResult.reason);
+        setError(txResult.reason);
       }
+
+      if (goalsResult.status === 'fulfilled') {
+        setGoals(goalsResult.value.map(normalizeGoal));
+      } else {
+        console.error('Erro ao carregar metas:', goalsResult.reason);
+        setError(goalsResult.reason);
+      }
+
+      if (catsResult.status === 'fulfilled') {
+        setCategories(catsResult.value);
+      } else {
+        console.error('Erro ao carregar categorias:', catsResult.reason);
+        setError(catsResult.reason);
+      }
+
+      setLoading(false);
     }
     load();
   }, []);
@@ -60,59 +79,81 @@ export function FinanceProvider({ children }) {
     return newTransaction;
   }, []);
 
+  const updateTransaction = useCallback(async (id, transaction) => {
+    const saved = await transactionService.update(id, {
+      description: transaction.description,
+      amount: transaction.amount,
+      category: transaction.category,
+      date: transaction.date,
+    });
+    const updated = normalizeTransaction(saved);
+    setTransactions((prev) => prev.map((t) => (t.id === id ? updated : t)));
+    return updated;
+  }, []);
+
   const removeTransaction = useCallback(async (id) => {
     await transactionService.delete(id);
     setTransactions((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  // --- Metas (ainda em memória) ---
+  // --- Metas (salvas no banco) ---
 
-  const addGoal = useCallback((goal) => {
-    const newGoal = {
-      ...goal,
-      id: goal.id || generateId(),
-      currentAmount: goal.currentAmount || 0,
-    };
+  const addGoal = useCallback(async (goal) => {
+    const saved = await goalService.create({
+      name: goal.name,
+      target_amount: goal.targetAmount,
+      deadline: goal.deadline || null,
+    });
+    const newGoal = normalizeGoal(saved);
     setGoals((prev) => [...prev, newGoal]);
     return newGoal;
   }, []);
 
-  const removeGoal = useCallback((id) => {
+  const removeGoal = useCallback(async (id) => {
+    await goalService.delete(id);
     setGoals((prev) => prev.filter((g) => g.id !== id));
   }, []);
 
-  const addToGoal = useCallback((goalId, amount) => {
-    setGoals((prev) =>
-      prev.map((g) =>
-        g.id === goalId
-          ? { ...g, currentAmount: g.currentAmount + amount }
-          : g
-      )
-    );
-  }, []);
+  const addToGoal = useCallback(async (goalId, amount) => {
+    const goal = goals.find((g) => g.id === goalId);
+    if (!goal) return;
+    const saved = await goalService.update(goalId, {
+      current_amount: goal.currentAmount + amount,
+    });
+    const updated = normalizeGoal(saved);
+    setGoals((prev) => prev.map((g) => (g.id === goalId ? updated : g)));
+    return updated;
+  }, [goals]);
 
-  // --- Categorias (ainda em memória) ---
+  // --- Categorias (salvas no banco) ---
 
-  const addCategory = useCallback((category) => {
-    const newCategory = {
-      ...category,
-      id: category.id || generateId(),
+  const addCategory = useCallback(async (category) => {
+    const saved = await categoryService.create({
+      name: category.name,
+      color: category.color,
       icon: 'ellipsis',
-    };
-    setCategories((prev) => [...prev, newCategory]);
-    return newCategory;
+    });
+    setCategories((prev) => [...prev, saved]);
+    return saved;
   }, []);
 
-  const removeCategory = useCallback((id) => {
+  const removeCategory = useCallback(async (id) => {
+    await categoryService.delete(id);
     setCategories((prev) => prev.filter((c) => c.id !== id));
   }, []);
+
+  // Cor da categoria: a que o usuário salvou; se não achar, a cor padrão
+  const getCategoryColor = useCallback((name) => {
+    const found = categories.find((c) => c.name === name);
+    return found?.color ?? getDefaultCategoryColor(name);
+  }, [categories]);
 
   // --- Cálculos e agregações (iguais ao original) ---
 
   const getMonthlyTotals = useCallback(() => {
     const totals = {};
     transactions.forEach((t) => {
-      const date = new Date(t.date);
+      const date = parseDate(t.date);
       const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
       if (!totals[monthKey]) {
         totals[monthKey] = { month: monthKey, total: 0 };
@@ -149,7 +190,7 @@ export function FinanceProvider({ children }) {
 
     return transactions
       .filter((t) => {
-        const date = new Date(t.date);
+        const date = parseDate(t.date);
         return (
           t.type === 'expense' &&
           date.getMonth() === currentMonth &&
@@ -170,7 +211,7 @@ export function FinanceProvider({ children }) {
     const currentYear = now.getFullYear();
 
     return transactions.filter((t) => {
-      const date = new Date(t.date);
+      const date = parseDate(t.date);
       return (
         date.getMonth() === currentMonth &&
         date.getFullYear() === currentYear
@@ -187,9 +228,11 @@ export function FinanceProvider({ children }) {
       loading,
       error,
       addTransaction,
+      updateTransaction,
       removeTransaction,
       addCategory,
       removeCategory,
+      getCategoryColor,
       addGoal,
       removeGoal,
       addToGoal,
@@ -207,9 +250,11 @@ export function FinanceProvider({ children }) {
       loading,
       error,
       addTransaction,
+      updateTransaction,
       removeTransaction,
       addCategory,
       removeCategory,
+      getCategoryColor,
       addGoal,
       removeGoal,
       addToGoal,
@@ -227,13 +272,3 @@ export function FinanceProvider({ children }) {
     </FinanceContext.Provider>
   );
 }
-
-export function useFinance() {
-  const context = useContext(FinanceContext);
-  if (!context) {
-    throw new Error('useFinance deve ser usado dentro de um FinanceProvider');
-  }
-  return context;
-}
-
-export default FinanceContext;
