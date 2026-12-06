@@ -19,7 +19,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { useFinance } from '../contexts/useFinance';
-import { formatCurrency, getMonthName, getCategoryColor } from '../utils/formatters';
+import { formatCurrency, getMonthName } from '../utils/formatters';
 import './Analises.css';
 
 const CATEGORY_ICONS = {
@@ -45,7 +45,7 @@ function CustomTooltip({ active, payload, label }) {
 }
 
 export default function Analises() {
-  const { transactions, getCategoryTotals, getMonthlyTotals } = useFinance();
+  const { transactions, getCategoryTotals, getMonthlyTotals, getCategoryColor } = useFinance();
 
   const categoryTotals = useMemo(() => {
     const totals = getCategoryTotals();

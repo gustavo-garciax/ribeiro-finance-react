@@ -8,20 +8,51 @@ export default function Configuracoes() {
   const [newCategory, setNewCategory] = useState('')
   const [newColor, setNewColor] = useState('#10B981')
   const [showSuccess, setShowSuccess] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [removingId, setRemovingId] = useState(null)
+  const [error, setError] = useState('')
 
-  const handleAddCategory = (e) => {
+  const handleAddCategory = async (e) => {
     e.preventDefault()
-    if (!newCategory.trim()) return
+    const name = newCategory.trim()
+    if (!name) return
 
-    addCategory({
-      name: newCategory.trim(),
-      color: newColor,
-    })
+    if (categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+      setError(`Você já tem a categoria "${name}".`)
+      return
+    }
 
-    setNewCategory('')
-    setNewColor('#10B981')
-    setShowSuccess(true)
-    setTimeout(() => setShowSuccess(false), 2000)
+    setSaving(true)
+    setError('')
+    try {
+      await addCategory({ name, color: newColor })
+      setNewCategory('')
+      setNewColor('#10B981')
+      setShowSuccess(true)
+      setTimeout(() => setShowSuccess(false), 2000)
+    } catch (err) {
+      console.error('Erro ao criar categoria:', err)
+      setError(
+        err?.code === '23505'
+          ? `Você já tem a categoria "${name}".`
+          : 'Não foi possível salvar a categoria. Tente de novo.'
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleRemoveCategory = async (cat) => {
+    setRemovingId(cat.id)
+    setError('')
+    try {
+      await removeCategory(cat.id)
+    } catch (err) {
+      console.error('Erro ao remover categoria:', err)
+      setError(`Não foi possível remover "${cat.name}". Tente de novo.`)
+    } finally {
+      setRemovingId(null)
+    }
   }
 
   return (
@@ -36,7 +67,9 @@ export default function Configuracoes() {
         <section className="panel cfg-section" aria-labelledby="cfg-cat">
           <div className="cfg-intro">
             <h2 id="cfg-cat" className="panel-title">Categorias</h2>
-            <p className="panel-note">Usadas para classificar cada gasto.</p>
+            <p className="panel-note">
+              Usadas para classificar cada gasto. Remover uma categoria não apaga os gastos que já usam ela.
+            </p>
           </div>
 
           <div className="cfg-body">
@@ -47,7 +80,8 @@ export default function Configuracoes() {
                   <span className="cfg-cat-name">{cat.name}</span>
                   <button
                     className="cfg-delete"
-                    onClick={() => removeCategory(cat.id)}
+                    onClick={() => handleRemoveCategory(cat)}
+                    disabled={removingId === cat.id}
                     aria-label={`Remover ${cat.name}`}
                     title="Remover categoria"
                   >
@@ -66,6 +100,7 @@ export default function Configuracoes() {
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value)}
                 className="input"
+                maxLength={40}
               />
               <input
                 type="color"
@@ -75,13 +110,17 @@ export default function Configuracoes() {
                 aria-label="Cor da categoria"
                 title="Cor da categoria"
               />
-              <button type="submit" className="btn btn-primary" disabled={!newCategory.trim()}>
-                <MdAdd /> Adicionar
+              <button type="submit" className="btn btn-primary" disabled={!newCategory.trim() || saving}>
+                <MdAdd /> {saving ? 'Salvando…' : 'Adicionar'}
               </button>
             </form>
 
             {showSuccess && (
               <p className="notice cfg-notice" role="status">Categoria adicionada.</p>
+            )}
+
+            {error && (
+              <p className="cfg-error" role="alert">{error}</p>
             )}
           </div>
         </section>
@@ -94,11 +133,10 @@ export default function Configuracoes() {
           </div>
           <div className="cfg-body">
             <p className="cfg-text">
-              <strong>Banco de dados:</strong> Não configurado
+              <strong>Banco de dados:</strong> Supabase
             </p>
             <p className="cfg-hint">
-              {/* TODO: Replace with actual database connection status */}
-              Configure a conexão no arquivo <code>src/services/api.js</code>.
+              Gastos, metas, categorias e foto de perfil ficam salvos na sua conta e aparecem em qualquer aparelho em que você entrar.
             </p>
           </div>
         </section>

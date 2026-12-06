@@ -2,18 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { MdAdd, MdCheck, MdCheckCircle } from 'react-icons/md';
 import { useFinance } from '../contexts/useFinance';
-import { getCategoryColor } from '../utils/formatters';
 import './AdicionarGasto.css';
-
-const CATEGORIES = [
-  'Alimentação',
-  'Moradia',
-  'Transporte',
-  'Saúde',
-  'Lazer',
-  'Educação',
-  'Outros',
-];
 
 function getTodayDate() {
   const today = new Date();
@@ -23,12 +12,15 @@ function getTodayDate() {
   return `${yyyy}-${mm}-${dd}`;
 }
 
-const INITIAL_FORM = {
-  description: '',
-  amount: '',
-  category: 'Alimentação',
-  date: getTodayDate(),
-};
+// Formulário vazio, já com a categoria padrão escolhida
+function emptyForm(defaultCategory) {
+  return {
+    description: '',
+    amount: '',
+    category: defaultCategory,
+    date: getTodayDate(),
+  };
+}
 
 // Monta o estado do formulário a partir de um lançamento já salvo
 function formFromTransaction(t) {
@@ -48,15 +40,16 @@ export default function AdicionarGasto() {
   const { id } = useParams();
   const { transactions, loading } = useFinance();
 
-  if (!id) return <GastoForm />;
-
+  // Espera carregar as categorias (e o lançamento, se for edição)
   if (loading) {
     return (
       <div className="add-page">
-        <p className="page-lede">Carregando lançamento…</p>
+        <p className="page-lede">Carregando…</p>
       </div>
     );
   }
+
+  if (!id) return <GastoForm />;
 
   const transaction = transactions.find((t) => String(t.id) === id);
 
@@ -78,18 +71,23 @@ export default function AdicionarGasto() {
 
 function GastoForm({ transaction }) {
   const isEditing = Boolean(transaction);
-  const { addTransaction, updateTransaction } = useFinance();
+  const { addTransaction, updateTransaction, categories, getCategoryColor } = useFinance();
   const navigate = useNavigate();
+
+  // Categorias da conta (vêm do banco). Se não houver nenhuma, sobra "Outros".
+  const categoryNames = categories.length > 0 ? categories.map((c) => c.name) : ['Outros'];
+  const defaultCategory = categoryNames.includes('Alimentação') ? 'Alimentação' : categoryNames[0];
+
   const [form, setForm] = useState(() =>
-    isEditing ? formFromTransaction(transaction) : INITIAL_FORM
+    isEditing ? formFromTransaction(transaction) : emptyForm(defaultCategory)
   );
   const [showSuccess, setShowSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // Se o lançamento tiver uma categoria criada pelo usuário, ela aparece como opção
-  const categoryOptions = CATEGORIES.includes(form.category)
-    ? CATEGORIES
-    : [...CATEGORIES, form.category];
+  // Se o lançamento usa uma categoria que foi apagada, ela continua como opção
+  const categoryOptions = categoryNames.includes(form.category)
+    ? categoryNames
+    : [...categoryNames, form.category];
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -120,7 +118,7 @@ function GastoForm({ transaction }) {
       }
 
       await addTransaction({ ...data, type: 'expense' });
-      setForm({ ...INITIAL_FORM, date: getTodayDate() });
+      setForm(emptyForm(defaultCategory));
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
     } catch (err) {

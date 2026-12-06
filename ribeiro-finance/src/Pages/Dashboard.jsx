@@ -5,7 +5,7 @@ import {
 } from 'recharts';
 import { MdAdd, MdDeleteOutline, MdEdit } from 'react-icons/md';
 import { useFinance } from '../contexts/useFinance';
-import { formatCurrency, formatDate, getCategoryColor, getMonthName } from '../utils/formatters';
+import { formatCurrency, formatDate, getMonthName } from '../utils/formatters';
 import './Dashboard.css';
 
 const now = new Date();
@@ -30,6 +30,7 @@ export default function Dashboard() {
     getTransactionCount,
     getCategoryTotals,
     getMonthlyTotals,
+    getCategoryColor,
     removeTransaction,
   } = useFinance();
 
@@ -75,7 +76,7 @@ export default function Dashboard() {
       color: getCategoryColor(c.name),
       share: sum > 0 ? (c.value / sum) * 100 : 0,
     }));
-  }, [categoryTotals]);
+  }, [categoryTotals, getCategoryColor]);
 
   // Dados formatados para gráfico de barras
   const barData = useMemo(() => {

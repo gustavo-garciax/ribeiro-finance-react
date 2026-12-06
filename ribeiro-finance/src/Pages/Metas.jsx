@@ -6,6 +6,8 @@ import './Metas.css';
 
 function GoalCard({ goal, onAddMoney }) {
   const [depositAmount, setDepositAmount] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   const progress = useMemo(() => {
     if (!goal.targetAmount || goal.targetAmount === 0) return 0;
@@ -39,11 +41,21 @@ function GoalCard({ goal, onAddMoney }) {
     return `${months} ${months === 1 ? 'mês' : 'meses'}`;
   }, [goal.deadline]);
 
-  const handleDeposit = () => {
+  const handleDeposit = async () => {
     const amount = parseFloat(depositAmount);
-    if (!amount || amount <= 0) return;
-    onAddMoney(goal.id, amount);
-    setDepositAmount('');
+    if (!amount || amount <= 0 || saving) return;
+
+    setSaving(true);
+    setError('');
+    try {
+      await onAddMoney(goal.id, amount);
+      setDepositAmount('');
+    } catch (err) {
+      console.error('Erro ao guardar na meta:', err);
+      setError('Não foi possível guardar. Tente de novo.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -102,11 +114,13 @@ function GoalCard({ goal, onAddMoney }) {
         <button
           className="btn btn-ghost"
           onClick={handleDeposit}
-          disabled={!depositAmount || parseFloat(depositAmount) <= 0}
+          disabled={!depositAmount || parseFloat(depositAmount) <= 0 || saving}
         >
-          Guardar
+          {saving ? 'Salvando…' : 'Guardar'}
         </button>
       </div>
+
+      {error && <p className="goal-error" role="alert">{error}</p>}
     </article>
   );
 }
@@ -115,6 +129,8 @@ function AddGoalModal({ isOpen, onClose, onSubmit }) {
   const [name, setName] = useState('');
   const [targetAmount, setTargetAmount] = useState('');
   const [deadline, setDeadline] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   // Fecha com Esc
   useEffect(() => {
@@ -126,21 +142,30 @@ function AddGoalModal({ isOpen, onClose, onSubmit }) {
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const amount = parseFloat(targetAmount);
-    if (!name.trim() || !amount || amount <= 0) return;
+    if (!name.trim() || !amount || amount <= 0 || saving) return;
 
-    onSubmit({
-      name: name.trim(),
-      targetAmount: amount,
-      deadline: deadline || null,
-    });
+    setSaving(true);
+    setError('');
+    try {
+      await onSubmit({
+        name: name.trim(),
+        targetAmount: amount,
+        deadline: deadline || null,
+      });
 
-    setName('');
-    setTargetAmount('');
-    setDeadline('');
-    onClose();
+      setName('');
+      setTargetAmount('');
+      setDeadline('');
+      onClose();
+    } catch (err) {
+      console.error('Erro ao criar meta:', err);
+      setError('Não foi possível criar a meta. Tente de novo.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleOverlayClick = (e) => {
@@ -201,9 +226,13 @@ function AddGoalModal({ isOpen, onClose, onSubmit }) {
             </div>
           </div>
 
+          {error && <p className="goal-error" role="alert">{error}</p>}
+
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={onClose}>Cancelar</button>
-            <button type="submit" className="btn btn-primary">Criar meta</button>
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              {saving ? 'Criando…' : 'Criar meta'}
+            </button>
           </div>
         </form>
       </div>
@@ -215,9 +244,8 @@ export default function Metas() {
   const { goals, addGoal, addToGoal } = useFinance();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const handleAddGoal = (goalData) => {
-    addGoal(goalData);
-  };
+  // Retorna a promessa para o modal saber se deu certo (e mostrar erro se não)
+  const handleAddGoal = (goalData) => addGoal(goalData);
 
   return (
     <div className="goals-page">

@@ -1,22 +1,11 @@
 import { useRef, useState } from 'react'
 import { MdPerson, MdPhotoCamera } from 'react-icons/md'
+import { uploadAvatar, removeAvatar } from '../services/avatar'
 import './ProfilePhoto.css'
 
-const SIZE = 256 // px: a foto é recortada em quadrado e reduzida para caber no localStorage
+const SIZE = 256 // px: a foto é recortada em quadrado e reduzida (~20 KB) antes de enviar
 
-// Cada usuário tem sua própria foto salva neste navegador
-function storageKeyFor(userId) {
-  return `ribeiro-finance:foto-perfil:${userId ?? 'anonimo'}`
-}
-
-function loadPhoto(key) {
-  try {
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
+// Recorta o centro da imagem em quadrado, reduz e devolve um JPEG (Blob)
 async function resizeToSquare(file) {
   const bitmap = await createImageBitmap(file)
   const side = Math.min(bitmap.width, bitmap.height)
@@ -37,49 +26,78 @@ async function resizeToSquare(file) {
       SIZE
     )
   bitmap.close()
-  return canvas.toDataURL('image/jpeg', 0.85)
+
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('Falha ao converter a imagem'))),
+      'image/jpeg',
+      0.85
+    )
+  })
 }
 
-export default function ProfilePhoto({ userId, name, email }) {
-  const STORAGE_KEY = storageKeyFor(userId)
-  const [photo, setPhoto] = useState(() => loadPhoto(STORAGE_KEY))
+/**
+ * Foto de perfil salva no Supabase Storage.
+ * photoUrl vem do perfil do usuário (user_metadata.avatar_url), então
+ * a mesma foto aparece em qualquer aparelho em que a pessoa entrar.
+ */
+export default function ProfilePhoto({ userId, name, email, photoUrl }) {
+  const [busy, setBusy] = useState(false) // enviando ou removendo
   const [error, setError] = useState('')
   const inputRef = useRef(null)
 
-  const openPicker = () => inputRef.current?.click()
+  const photo = photoUrl || null
+
+  const openPicker = () => {
+    if (!busy) inputRef.current?.click()
+  }
 
   const handleChange = async (e) => {
     const file = e.target.files?.[0]
     e.target.value = '' // permite escolher a mesma foto de novo
-    if (!file) return
+    if (!file || !userId) return
 
     if (!file.type.startsWith('image/')) {
       setError('Escolha um arquivo de imagem.')
       return
     }
 
+    setBusy(true)
+    setError('')
     try {
-      const dataUrl = await resizeToSquare(file)
-      localStorage.setItem(STORAGE_KEY, dataUrl)
-      setPhoto(dataUrl)
-      setError('')
-    } catch {
-      setError('Não foi possível carregar essa foto.')
+      const blob = await resizeToSquare(file)
+      await uploadAvatar(userId, blob)
+      // O AuthProvider recebe o perfil atualizado e a nova foto aparece sozinha
+    } catch (err) {
+      console.error('Erro ao enviar foto:', err)
+      setError('Não foi possível enviar essa foto. Tente de novo.')
+    } finally {
+      setBusy(false)
     }
   }
 
-  const handleRemove = () => {
-    localStorage.removeItem(STORAGE_KEY)
-    setPhoto(null)
+  const handleRemove = async () => {
+    if (!userId) return
+    setBusy(true)
     setError('')
+    try {
+      await removeAvatar(userId)
+    } catch (err) {
+      console.error('Erro ao remover foto:', err)
+      setError('Não foi possível remover a foto. Tente de novo.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
     <div className="profile">
       <button
         type="button"
-        className="profile__avatar"
+        className={`profile__avatar ${busy ? 'profile__avatar--busy' : ''}`}
         onClick={openPicker}
+        disabled={busy}
+        aria-busy={busy}
         aria-label={photo ? 'Trocar foto de perfil' : 'Adicionar foto de perfil'}
         title={photo ? 'Trocar foto' : 'Adicionar foto'}
       >
@@ -101,17 +119,23 @@ export default function ProfilePhoto({ userId, name, email }) {
       )}
 
       <div className="profile__actions">
-        <button type="button" className="profile__action" onClick={openPicker}>
-          {photo ? 'Trocar foto' : 'Adicionar foto'}
-        </button>
-        {photo && (
-          <button
-            type="button"
-            className="profile__action profile__action--remove"
-            onClick={handleRemove}
-          >
-            Remover
-          </button>
+        {busy ? (
+          <span className="profile__status" role="status">Salvando foto…</span>
+        ) : (
+          <>
+            <button type="button" className="profile__action" onClick={openPicker}>
+              {photo ? 'Trocar foto' : 'Adicionar foto'}
+            </button>
+            {photo && (
+              <button
+                type="button"
+                className="profile__action profile__action--remove"
+                onClick={handleRemove}
+              >
+                Remover
+              </button>
+            )}
+          </>
         )}
       </div>
 

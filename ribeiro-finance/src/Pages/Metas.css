@@ -157,6 +157,15 @@
 }
 
 /* Modal */
+.goal-error {
+  padding: 10px 14px;
+  border-radius: var(--raio-sm);
+  background: var(--vermelho-claro);
+  color: var(--vermelho);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
 .modal-overlay {
   position: fixed;
   inset: 0;

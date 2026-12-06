@@ -48,12 +48,14 @@ export const transactionService = {
   },
 };
 
+// Metas: colunas no banco em snake_case (target_amount, current_amount, deadline).
+// O user_id é preenchido pelo próprio banco (default auth.uid()).
 export const goalService = {
   getAll: async () => {
     const { data, error } = await supabase
       .from('goals')
       .select('*')
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: true });
     if (error) throw error;
     return data;
   },
@@ -80,19 +82,38 @@ export const goalService = {
   },
 
   delete: async (id) => {
-    const { error } = await supabase.from('goals').delete().eq('id', id);
+    const { data, error } = await supabase.from('goals').delete().eq('id', id).select();
     if (error) throw error;
+    if (!data || data.length === 0) throw new Error('Nenhuma meta foi apagada.');
     return id;
   },
 };
 
+// Categorias: cada usuário tem as suas (as padrão são criadas no cadastro).
 export const categoryService = {
   getAll: async () => {
     const { data, error } = await supabase
       .from('categories')
       .select('*')
-      .order('name');
+      .order('created_at', { ascending: true });
     if (error) throw error;
     return data;
+  },
+
+  create: async (category) => {
+    const { data, error } = await supabase
+      .from('categories')
+      .insert(category)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
+  delete: async (id) => {
+    const { data, error } = await supabase.from('categories').delete().eq('id', id).select();
+    if (error) throw error;
+    if (!data || data.length === 0) throw new Error('Nenhuma categoria foi apagada.');
+    return id;
   },
 };

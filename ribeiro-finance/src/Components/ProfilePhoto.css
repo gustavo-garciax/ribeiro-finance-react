@@ -30,6 +30,23 @@
   box-shadow: 0 0 0 3px #ffffff;
 }
 
+.profile__avatar--busy {
+  cursor: wait;
+  animation: profile-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes profile-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.profile__status {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--verde-neon);
+}
+
 .profile__avatar:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 5px;

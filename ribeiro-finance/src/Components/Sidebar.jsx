@@ -65,7 +65,12 @@ export default function Sidebar() {
           <span className="sidebar__name">RibeiroFinance</span>
         </div>
 
-        <ProfilePhoto userId={user?.id} name={userName} email={user?.email} />
+        <ProfilePhoto
+          userId={user?.id}
+          name={userName}
+          email={user?.email}
+          photoUrl={user?.user_metadata?.avatar_url}
+        />
 
         <nav className="sidebar__nav" aria-label="Principal">
           {navItems.map((item) => (
