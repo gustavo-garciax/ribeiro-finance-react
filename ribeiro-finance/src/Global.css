@@ -8,7 +8,7 @@
   --papel: #effaf4;        /* fundo: menta bem claro */
   --folha: #ffffff;        /* superfícies (cards) */
   --tinta: #0b2e1f;        /* texto principal: verde quase preto */
-  --tinta-rgb: 11, 46, 31; /* mesma cor, para sombras com transparência */
+  --sombra-rgb: 11, 46, 31; /* base das sombras e véus com transparência */
   --tinta-2: #3b5a4a;      /* texto secundário */
   --tinta-3: #5f7d6d;      /* texto terciário / eixos */
   --pauta: #d3ecdd;        /* linhas e bordas */
@@ -23,6 +23,16 @@
   /* Botão principal */
   --primaria: #059669;
   --primaria-hover: #047857;
+
+  /* Ações destrutivas (fundo vermelho com texto branco) */
+  --perigo: #e11d48;
+  --perigo-hover: #be123c;
+
+  /* Tooltip dos gráficos */
+  --dica-fundo: #0b2e1f;
+  --dica-texto: #ffffff;
+
+  color-scheme: light;
 
   /* Barra lateral */
   --lateral: #064e3b;
@@ -46,6 +56,49 @@
   --raio-sm: 6px;
   --sidebar-w: 240px;
   --linha: 44px;           /* altura de uma linha da pauta */
+}
+
+/* ==========================================
+   TEMA ESCURO: pinheiro à noite
+   Mesmo verde da marca, com o fundo em verde profundo.
+   A barra lateral continua sendo a faixa mais escura.
+   ========================================== */
+
+[data-theme='dark'] {
+  --papel: #0c1c16;
+  --folha: #132a21;
+  --tinta: #e4f3ea;
+  --sombra-rgb: 0, 0, 0;
+  --tinta-2: #a9c7b6;
+  --tinta-3: #82a291;
+  --pauta: #1f3d31;
+  --pauta-forte: #2e5546;
+  --vermelho: #fb7185;
+  --vermelho-claro: #3a1820;
+  --verde: #34d399;
+  --verde-vivo: #10b981;
+  --verde-neon: #6ee7b7;
+  --verde-claro: #12402f;
+
+  --primaria: #059669;
+  --primaria-hover: #047857;
+
+  --lateral: #06130e;
+  --lateral-2: #0a2219;
+  --lateral-texto: #ecfdf5;
+  --lateral-suave: rgba(236, 253, 245, 0.68);
+  --lateral-linha: rgba(236, 253, 245, 0.1);
+
+  --dica-fundo: #1d3d30;
+  --dica-texto: #ecfdf5;
+
+  color-scheme: dark;
+}
+
+/* Troca de tema suave, sem animar nada no carregamento */
+html.theme-switching,
+html.theme-switching * {
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease !important;
 }
 
 * {
@@ -135,7 +188,7 @@ textarea {
   border-top: 3px solid var(--verde-vivo);
   border-radius: var(--raio);
   padding: 28px;
-  box-shadow: 0 1px 2px rgba(var(--tinta-rgb), 0.04), 0 8px 24px rgba(var(--tinta-rgb), 0.05);
+  box-shadow: 0 1px 2px rgba(var(--sombra-rgb), 0.04), 0 8px 24px rgba(var(--sombra-rgb), 0.05);
 }
 
 .panel-title {
@@ -243,10 +296,6 @@ textarea {
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
 }
 
-.input[type='date'] {
-  color-scheme: light;
-}
-
 /* Remove setas do input numérico */
 .input[type='number']::-webkit-outer-spin-button,
 .input[type='number']::-webkit-inner-spin-button {
@@ -298,8 +347,8 @@ textarea {
 
 /* Tooltip dos gráficos (Recharts) */
 .chart-tooltip {
-  background: var(--tinta);
-  color: var(--folha);
+  background: var(--dica-fundo);
+  color: var(--dica-texto);
   padding: 8px 12px;
   border-radius: var(--raio-sm);
   font-size: var(--t-sm);

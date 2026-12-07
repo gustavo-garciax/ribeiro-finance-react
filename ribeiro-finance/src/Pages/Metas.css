@@ -173,7 +173,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(var(--tinta-rgb), 0.45);
+  background: rgba(var(--sombra-rgb), 0.45);
   animation: overlay-in 0.15s ease both;
 }
 
@@ -183,7 +183,7 @@
   background: var(--folha);
   border-radius: var(--raio);
   padding: 28px;
-  box-shadow: 0 24px 64px rgba(var(--tinta-rgb), 0.25);
+  box-shadow: 0 24px 64px rgba(var(--sombra-rgb), 0.25);
   animation: modal-in 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 

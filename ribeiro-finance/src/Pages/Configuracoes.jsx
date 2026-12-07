@@ -1,10 +1,46 @@
 import { useState } from 'react'
 import { useFinance } from '../contexts/useFinance'
+import { useTheme } from '../contexts/useTheme'
 import { MdDelete, MdAdd } from 'react-icons/md'
 import './Configuracoes.css'
 
+const THEME_OPTIONS = [
+  { value: 'light', label: 'Claro', hint: 'Fundo menta, ideal de dia' },
+  { value: 'dark', label: 'Escuro', hint: 'Fundo verde-pinheiro, descansa a vista à noite' },
+]
+
+// Miniatura do app desenhada com as cores de cada tema
+function ThemePreview() {
+  return (
+    <span className="cfg-mini" aria-hidden="true">
+      <span className="cfg-mini-side">
+        <span className="cfg-mini-mark" />
+        <span className="cfg-mini-nav" />
+        <span className="cfg-mini-nav" />
+        <span className="cfg-mini-nav" />
+      </span>
+      <span className="cfg-mini-page">
+        <span className="cfg-mini-title" />
+        <span className="cfg-mini-panel">
+          <span className="cfg-mini-row">
+            <span className="cfg-mini-text" />
+            <span className="cfg-mini-out" />
+          </span>
+          <span className="cfg-mini-bars">
+            <span style={{ height: '45%' }} />
+            <span style={{ height: '70%' }} />
+            <span style={{ height: '55%' }} />
+            <span className="is-now" style={{ height: '90%' }} />
+          </span>
+        </span>
+      </span>
+    </span>
+  )
+}
+
 export default function Configuracoes() {
   const { categories, addCategory, removeCategory } = useFinance()
+  const { theme, setTheme } = useTheme()
   const [newCategory, setNewCategory] = useState('')
   const [newColor, setNewColor] = useState('#10B981')
   const [showSuccess, setShowSuccess] = useState(false)
@@ -59,10 +95,52 @@ export default function Configuracoes() {
     <div className="cfg-page">
       <header className="page-head">
         <h1 className="page-title">Configurações</h1>
-        <p className="page-lede">Categorias de gastos, dados e informações do app.</p>
+        <p className="page-lede">Aparência, categorias de gastos, dados e informações do app.</p>
       </header>
 
       <div className="cfg-sections">
+        {/* Aparência */}
+        <section className="panel cfg-section" aria-labelledby="cfg-theme">
+          <div className="cfg-intro">
+            <h2 id="cfg-theme" className="panel-title">Aparência</h2>
+            <p className="panel-note">
+              Escolha as cores do app. A escolha fica salva neste aparelho.
+            </p>
+          </div>
+
+          <div className="cfg-body">
+            <div className="cfg-themes" role="radiogroup" aria-labelledby="cfg-theme">
+              {THEME_OPTIONS.map((opt) => {
+                const selected = theme === opt.value
+                return (
+                  <label
+                    key={opt.value}
+                    className={`cfg-theme${selected ? ' is-on' : ''}`}
+                    data-preview={opt.value}
+                  >
+                    <input
+                      type="radio"
+                      name="tema"
+                      value={opt.value}
+                      checked={selected}
+                      onChange={() => setTheme(opt.value)}
+                      className="sr-only"
+                    />
+                    <ThemePreview />
+                    <span className="cfg-theme-text">
+                      <span className="cfg-theme-name">
+                        <span className="cfg-theme-radio" />
+                        {opt.label}
+                      </span>
+                      <span className="cfg-theme-hint">{opt.hint}</span>
+                    </span>
+                  </label>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+
         {/* Categorias */}
         <section className="panel cfg-section" aria-labelledby="cfg-cat">
           <div className="cfg-intro">

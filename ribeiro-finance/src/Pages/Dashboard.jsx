@@ -5,6 +5,8 @@ import {
 } from 'recharts';
 import { MdAdd, MdDeleteOutline, MdEdit, MdVisibility, MdVisibilityOff } from 'react-icons/md';
 import { useFinance } from '../contexts/useFinance';
+import { useTheme } from '../contexts/useTheme';
+import { CHART_COLORS } from '../utils/chartColors';
 import { formatCurrency, formatDate, getMonthName } from '../utils/formatters';
 import './Dashboard.css';
 
@@ -188,6 +190,8 @@ export default function Dashboard() {
     getCurrentBalance,
     setBalance,
   } = useFinance();
+  const { theme } = useTheme();
+  const chart = CHART_COLORS[theme];
 
   const [showAll, setShowAll] = useState(false);
   const [confirmingId, setConfirmingId] = useState(null); // lançamento pedindo confirmação
@@ -318,24 +322,24 @@ export default function Dashboard() {
             <div className="dash-chart">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={barData} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke="#d3ecdd" />
+                  <CartesianGrid vertical={false} stroke={chart.grid} />
                   <XAxis
                     dataKey="name"
-                    tick={{ fill: '#5f7d6d', fontSize: 12 }}
-                    axisLine={{ stroke: '#a7d7ba' }}
+                    tick={{ fill: chart.tick, fontSize: 12 }}
+                    axisLine={{ stroke: chart.axis }}
                     tickLine={false}
                   />
                   <YAxis
                     width={56}
-                    tick={{ fill: '#5f7d6d', fontSize: 12 }}
+                    tick={{ fill: chart.tick, fontSize: 12 }}
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={(v) => v.toLocaleString('pt-BR')}
                   />
-                  <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(16, 185, 129, 0.08)' }} />
+                  <Tooltip content={<ChartTooltip />} cursor={{ fill: chart.cursor }} />
                   <Bar dataKey="total" radius={[6, 6, 0, 0]} maxBarSize={44} name="Total" isAnimationActive={false}>
                     {barData.map((d) => (
-                      <Cell key={d.name} fill={d.current ? '#059669' : '#6ee7b7'} />
+                      <Cell key={d.name} fill={d.current ? chart.barCurrent : chart.barOther} />
                     ))}
                   </Bar>
                 </BarChart>

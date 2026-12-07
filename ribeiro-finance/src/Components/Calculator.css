@@ -15,7 +15,7 @@
   color: var(--lateral-texto);
   box-shadow:
     0 0 0 1px rgba(52, 211, 153, 0.25),
-    0 24px 60px rgba(var(--tinta-rgb), 0.35);
+    0 24px 60px rgba(var(--sombra-rgb), 0.35);
   overflow: hidden;
   animation: calc-in 0.18s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }

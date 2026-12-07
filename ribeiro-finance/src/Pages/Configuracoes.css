@@ -149,6 +149,213 @@
   color: var(--tinta);
 }
 
+/* ---------- Aparência: escolha de tema ---------- */
+
+.cfg-themes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Cores fixas de cada miniatura: mostram o tema, não o tema atual */
+.cfg-theme[data-preview='light'] {
+  --m-papel: #effaf4;
+  --m-folha: #ffffff;
+  --m-pauta: #d3ecdd;
+  --m-tinta: #0b2e1f;
+  --m-tinta-3: #a7c4b4;
+  --m-lateral: #064e3b;
+  --m-barra: #6ee7b7;
+  --m-barra-agora: #059669;
+  --m-gasto: #e11d48;
+}
+
+.cfg-theme[data-preview='dark'] {
+  --m-papel: #0c1c16;
+  --m-folha: #132a21;
+  --m-pauta: #1f3d31;
+  --m-tinta: #e4f3ea;
+  --m-tinta-3: #3d5f50;
+  --m-lateral: #06130e;
+  --m-barra: #1f6b51;
+  --m-barra-agora: #34d399;
+  --m-gasto: #fb7185;
+}
+
+.cfg-theme {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 10px 10px 14px;
+  border: 1px solid var(--pauta-forte);
+  border-radius: var(--raio);
+  background: var(--folha);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cfg-theme:hover {
+  border-color: var(--tinta-3);
+}
+
+.cfg-theme.is-on {
+  border-color: var(--verde-vivo);
+  box-shadow: 0 0 0 1px var(--verde-vivo);
+}
+
+.cfg-theme:has(:focus-visible) {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+/* Miniatura do app */
+.cfg-mini {
+  display: grid;
+  grid-template-columns: 22% 1fr;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--raio-sm);
+  overflow: hidden;
+  background: var(--m-papel);
+  border: 1px solid var(--m-pauta);
+}
+
+.cfg-mini-side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 8px;
+  background: var(--m-lateral);
+}
+
+/* o filete neon da barra lateral */
+.cfg-mini-side::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 2px;
+  background: #34d399;
+}
+
+.cfg-mini-mark {
+  width: 12px;
+  height: 12px;
+  margin-bottom: 4px;
+  border-radius: 3px;
+  background: #34d399;
+}
+
+.cfg-mini-nav {
+  height: 4px;
+  width: 80%;
+  border-radius: 2px;
+  background: rgba(236, 253, 245, 0.35);
+}
+
+.cfg-mini-nav:nth-child(2) {
+  background: rgba(236, 253, 245, 0.85);
+}
+
+.cfg-mini-page {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 12px 10px;
+}
+
+.cfg-mini-title {
+  height: 7px;
+  width: 45%;
+  border-radius: 2px;
+  background: var(--m-tinta);
+}
+
+.cfg-mini-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 4px;
+  border: 1px solid var(--m-pauta);
+  border-top: 2px solid #10b981;
+  background: var(--m-folha);
+}
+
+.cfg-mini-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cfg-mini-text {
+  height: 4px;
+  width: 40%;
+  border-radius: 2px;
+  background: var(--m-tinta-3);
+}
+
+.cfg-mini-out {
+  height: 4px;
+  width: 18%;
+  border-radius: 2px;
+  background: var(--m-gasto);
+}
+
+.cfg-mini-bars {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  border-bottom: 1px solid var(--m-pauta);
+}
+
+.cfg-mini-bars span {
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+  background: var(--m-barra);
+}
+
+.cfg-mini-bars .is-now {
+  background: var(--m-barra-agora);
+}
+
+.cfg-theme-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 4px;
+}
+
+.cfg-theme-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+
+/* bolinha de seleção */
+.cfg-theme-radio {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--pauta-forte);
+  transition: border-color 0.15s ease, border-width 0.15s ease;
+}
+
+.cfg-theme.is-on .cfg-theme-radio {
+  border: 5px solid var(--verde-vivo);
+}
+
+.cfg-theme-hint {
+  padding-left: 24px;
+  font-size: var(--t-xs);
+  color: var(--tinta-3);
+}
+
 @media (max-width: 900px) {
   .cfg-section {
     grid-template-columns: 1fr;
@@ -167,5 +374,13 @@
 
   .cfg-add .btn {
     width: 100%;
+  }
+
+  .cfg-themes {
+    gap: 10px;
+  }
+
+  .cfg-theme-hint {
+    display: none;
   }
 }
