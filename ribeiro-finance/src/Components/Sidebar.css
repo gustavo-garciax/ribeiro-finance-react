@@ -222,7 +222,7 @@
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(var(--tinta-rgb), 0.45);
+  background: rgba(var(--sombra-rgb), 0.45);
   z-index: 90;
 }
 
@@ -277,7 +277,7 @@
 
   .sidebar--open {
     transform: translateX(0);
-    box-shadow: 8px 0 32px rgba(var(--tinta-rgb), 0.3);
+    box-shadow: 8px 0 32px rgba(var(--sombra-rgb), 0.3);
   }
 
   .sidebar__brand {

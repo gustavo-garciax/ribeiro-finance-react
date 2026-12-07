@@ -409,13 +409,13 @@
 }
 
 .ledger-confirm-yes {
-  border: 1px solid var(--vermelho);
-  background: var(--vermelho);
+  border: 1px solid var(--perigo);
+  background: var(--perigo);
   color: #ffffff;
 }
 
 .ledger-confirm-yes:hover:not(:disabled) {
-  background: #be123c;
+  background: var(--perigo-hover);
 }
 
 .ledger-confirm-no {

@@ -63,7 +63,7 @@
 .inst-mode-option.is-on {
   background: var(--folha);
   color: var(--tinta);
-  box-shadow: 0 1px 2px rgba(var(--tinta-rgb), 0.12);
+  box-shadow: 0 1px 2px rgba(var(--sombra-rgb), 0.12);
 }
 
 .inst-mode-option:has(input:focus-visible) {
@@ -175,13 +175,13 @@
 }
 
 .inst-confirm-yes {
-  border: 1px solid var(--vermelho);
-  background: var(--vermelho);
+  border: 1px solid var(--perigo);
+  background: var(--perigo);
   color: #ffffff;
 }
 
 .inst-confirm-yes:hover:not(:disabled) {
-  background: #be123c;
+  background: var(--perigo-hover);
 }
 
 .inst-confirm-no {
