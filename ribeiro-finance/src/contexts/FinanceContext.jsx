@@ -1,6 +1,8 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { parseDate, getCategoryColor as getDefaultCategoryColor } from '../utils/formatters';
-import { transactionService, goalService, categoryService } from '../services/api';
+import {
+  transactionService, goalService, categoryService, balanceService, installmentService,
+} from '../services/api';
 import { FinanceContext } from './financeContextInstance';
 
 // O Supabase devolve colunas "numeric" como texto ("150.00").
@@ -20,10 +22,27 @@ function normalizeGoal(g) {
   };
 }
 
+function normalizePlan(p) {
+  return {
+    id: p.id,
+    description: p.description,
+    totalAmount: Number(p.total_amount),
+    installments: p.installments,
+    firstDue: p.first_due,
+    paidCount: p.paid_count,
+  };
+}
+
+function normalizeBalance(b) {
+  return b ? { amount: Number(b.amount), setAt: b.set_at } : null;
+}
+
 export function FinanceProvider({ children }) {
   const [transactions, setTransactions] = useState([]);
   const [categories, setCategories] = useState([]);
   const [goals, setGoals] = useState([]);
+  const [balance, setBalanceState] = useState(null); // { amount, setAt } ou null
+  const [installmentPlans, setInstallmentPlans] = useState([]);
   const [monthlyData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -32,10 +51,12 @@ export function FinanceProvider({ children }) {
   // allSettled: se uma tabela falhar, as outras ainda carregam.
   useEffect(() => {
     async function load() {
-      const [txResult, goalsResult, catsResult] = await Promise.allSettled([
+      const [txResult, goalsResult, catsResult, balanceResult, plansResult] = await Promise.allSettled([
         transactionService.getAll(),
         goalService.getAll(),
         categoryService.getAll(),
+        balanceService.get(),
+        installmentService.getAll(),
       ]);
 
       if (txResult.status === 'fulfilled') {
@@ -57,6 +78,19 @@ export function FinanceProvider({ children }) {
       } else {
         console.error('Erro ao carregar categorias:', catsResult.reason);
         setError(catsResult.reason);
+      }
+
+      // Sem saldo salvo (ou tabela ainda não criada): o card pede para informar
+      if (balanceResult.status === 'fulfilled') {
+        setBalanceState(normalizeBalance(balanceResult.value));
+      } else {
+        console.error('Erro ao carregar saldo:', balanceResult.reason);
+      }
+
+      if (plansResult.status === 'fulfilled') {
+        setInstallmentPlans(plansResult.value.map(normalizePlan));
+      } else {
+        console.error('Erro ao carregar parcelas:', plansResult.reason);
       }
 
       setLoading(false);
@@ -124,6 +158,66 @@ export function FinanceProvider({ children }) {
     setGoals((prev) => prev.map((g) => (g.id === goalId ? updated : g)));
     return updated;
   }, [goals]);
+
+  // --- Saldo (salvo no banco) ---
+
+  // Grava "quanto eu tenho agora". A partir daqui, cada gasto novo desconta.
+  const setBalance = useCallback(async (amount) => {
+    const saved = await balanceService.set(amount);
+    const normalized = normalizeBalance(saved);
+    setBalanceState(normalized);
+    return normalized;
+  }, []);
+
+  // Saldo atual = valor informado + entradas − gastos lançados depois dele.
+  // Usa o created_at (quando o gasto foi lançado), não a data do gasto:
+  // um gasto de ontem lançado hoje também sai do saldo.
+  const getCurrentBalance = useCallback(() => {
+    if (!balance) return null;
+    const since = new Date(balance.setAt).getTime();
+    let spent = 0;
+    let received = 0;
+    transactions.forEach((t) => {
+      if (!t.created_at || new Date(t.created_at).getTime() <= since) return;
+      if (t.type === 'income') received += Math.abs(t.amount);
+      else if (t.type === 'expense') spent += Math.abs(t.amount);
+    });
+    return {
+      base: balance.amount,
+      setAt: balance.setAt,
+      spent,
+      received,
+      current: balance.amount + received - spent,
+    };
+  }, [balance, transactions]);
+
+  // --- Parcelas (salvas no banco) ---
+
+  const addInstallmentPlan = useCallback(async (plan) => {
+    const saved = await installmentService.create({
+      description: plan.description,
+      total_amount: plan.totalAmount,
+      installments: plan.installments,
+      first_due: plan.firstDue,
+      paid_count: plan.paidCount,
+    });
+    const newPlan = normalizePlan(saved);
+    setInstallmentPlans((prev) => [newPlan, ...prev]);
+    return newPlan;
+  }, []);
+
+  // Quantas parcelas já foram pagas (sempre as primeiras, em ordem)
+  const setInstallmentsPaid = useCallback(async (id, paidCount) => {
+    const saved = await installmentService.update(id, { paid_count: paidCount });
+    const updated = normalizePlan(saved);
+    setInstallmentPlans((prev) => prev.map((p) => (p.id === id ? updated : p)));
+    return updated;
+  }, []);
+
+  const removeInstallmentPlan = useCallback(async (id) => {
+    await installmentService.delete(id);
+    setInstallmentPlans((prev) => prev.filter((p) => p.id !== id));
+  }, []);
 
   // --- Categorias (salvas no banco) ---
 
@@ -224,9 +318,16 @@ export function FinanceProvider({ children }) {
       transactions,
       categories,
       goals,
+      balance,
+      installmentPlans,
       monthlyData,
       loading,
       error,
+      setBalance,
+      getCurrentBalance,
+      addInstallmentPlan,
+      setInstallmentsPaid,
+      removeInstallmentPlan,
       addTransaction,
       updateTransaction,
       removeTransaction,
@@ -246,9 +347,16 @@ export function FinanceProvider({ children }) {
       transactions,
       categories,
       goals,
+      balance,
+      installmentPlans,
       monthlyData,
       loading,
       error,
+      setBalance,
+      getCurrentBalance,
+      addInstallmentPlan,
+      setInstallmentsPaid,
+      removeInstallmentPlan,
       addTransaction,
       updateTransaction,
       removeTransaction,

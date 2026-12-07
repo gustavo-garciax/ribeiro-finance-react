@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
-import { MdAdd, MdDeleteOutline, MdEdit } from 'react-icons/md';
+import { MdAdd, MdDeleteOutline, MdEdit, MdVisibility, MdVisibilityOff } from 'react-icons/md';
 import { useFinance } from '../contexts/useFinance';
 import { formatCurrency, formatDate, getMonthName } from '../utils/formatters';
 import './Dashboard.css';
@@ -11,6 +11,159 @@ import './Dashboard.css';
 const now = new Date();
 const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 const monthTitle = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(now);
+const dayMonth = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
+
+// Lembra se o saldo estava oculto, para continuar assim na próxima visita
+const HIDE_KEY = 'ribeirofinance:ocultar-saldo';
+function readHidden() {
+  try {
+    return window.localStorage.getItem(HIDE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+// Saldo: mostra o valor, explica a conta e deixa somar ou corrigir
+function BalanceFigure({ info, onSave }) {
+  const [mode, setMode] = useState(null); // 'add' | 'set' | null
+  const [value, setValue] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [hidden, setHidden] = useState(readHidden);
+
+  const toggleHidden = () => {
+    setHidden((h) => {
+      const next = !h;
+      try {
+        window.localStorage.setItem(HIDE_KEY, next ? '1' : '0');
+      } catch {
+        // sem localStorage (modo privado): só não lembra na próxima visita
+      }
+      return next;
+    });
+  };
+
+  const open = (nextMode) => {
+    setMode(nextMode);
+    setError('');
+    setValue(nextMode === 'set' && info ? info.current.toFixed(2) : '');
+  };
+
+  const amount = parseFloat(value);
+  const isValid = value !== '' && !isNaN(amount) && (mode === 'set' ? amount >= 0 : amount > 0);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!isValid) return;
+    setSaving(true);
+    setError('');
+    try {
+      const next = mode === 'add' ? (info?.current ?? 0) + amount : amount;
+      await onSave(Math.round(next * 100) / 100);
+      setMode(null);
+    } catch (err) {
+      console.error('Erro ao salvar saldo:', err);
+      setError('Não foi possível salvar o saldo. Confira sua conexão e tente de novo.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  let calc = null;
+  if (info) {
+    const since = dayMonth.format(new Date(info.setAt));
+    const moves = [];
+    if (info.received > 0) moves.push(`entraram ${formatCurrency(info.received)}`);
+    if (info.spent > 0) moves.push(`saíram ${formatCurrency(info.spent)} em gastos`);
+    calc = moves.length > 0
+      ? `Você tinha ${formatCurrency(info.base)} em ${since}. Desde então, ${moves.join(' e ')}.`
+      : `Atualizado em ${since}. Os próximos gastos saem daqui.`;
+  }
+
+  return (
+    <div className="dash-figure">
+      {info ? (
+        <div className="dash-balance-row">
+          <p
+            className={`dash-total ${hidden ? 'dash-total--hidden' : info.current < 0 ? 'money-out' : 'money-in'}`}
+            aria-live="polite"
+          >
+            {hidden ? (
+              <>
+                <span aria-hidden="true">R$ ••••••</span>
+                <span className="sr-only">Saldo oculto</span>
+              </>
+            ) : (
+              formatCurrency(info.current)
+            )}
+          </p>
+          <button
+            type="button"
+            className="balance-eye"
+            onClick={toggleHidden}
+            aria-pressed={hidden}
+            aria-label={hidden ? 'Mostrar saldo' : 'Ocultar saldo'}
+            title={hidden ? 'Mostrar saldo' : 'Ocultar saldo'}
+          >
+            {hidden ? <MdVisibilityOff /> : <MdVisibility />}
+          </button>
+        </div>
+      ) : (
+        <p className="dash-total dash-total--empty">R$ —</p>
+      )}
+      <p className="dash-sub">{info ? 'disponível agora' : 'Quanto dinheiro você tem hoje?'}</p>
+      {calc && !hidden && <p className="dash-calc">{calc}</p>}
+
+      {mode ? (
+        <form className="balance-form" onSubmit={handleSubmit}>
+          <label className="field-label" htmlFor="balance-amount">
+            {mode === 'add' ? 'Quanto entrou?' : 'Quanto você tem agora?'}
+          </label>
+          <div className="balance-form-row">
+            <div className="balance-input">
+              <span aria-hidden="true">R$</span>
+              <input
+                id="balance-amount"
+                type="number"
+                inputMode="decimal"
+                min={mode === 'add' ? '0.01' : '0'}
+                step="0.01"
+                placeholder="0,00"
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                autoFocus
+              />
+            </div>
+            <button type="submit" className="btn btn-primary" disabled={!isValid || saving}>
+              {saving ? 'Salvando…' : mode === 'add' ? 'Somar ao saldo' : 'Salvar saldo'}
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={() => setMode(null)} disabled={saving}>
+              Cancelar
+            </button>
+          </div>
+          {error && <p className="balance-error" role="alert">{error}</p>}
+        </form>
+      ) : (
+        <div className="balance-actions">
+          {info ? (
+            <>
+              <button type="button" className="balance-action" onClick={() => open('add')}>
+                <MdAdd /> Adicionar dinheiro
+              </button>
+              <button type="button" className="balance-action" onClick={() => open('set')}>
+                <MdEdit /> Corrigir saldo
+              </button>
+            </>
+          ) : (
+            <button type="button" className="balance-action" onClick={() => open('set')}>
+              <MdEdit /> Informar saldo
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function ChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
@@ -32,6 +185,8 @@ export default function Dashboard() {
     getMonthlyTotals,
     getCategoryColor,
     removeTransaction,
+    getCurrentBalance,
+    setBalance,
   } = useFinance();
 
   const [showAll, setShowAll] = useState(false);
@@ -40,6 +195,7 @@ export default function Dashboard() {
   const [deleteError, setDeleteError] = useState('');
 
   const totalExpenses = getTotalExpenses();
+  const balanceInfo = getCurrentBalance();
   const uniqueCategories = getUniqueCategories();
   const transactionCount = getTransactionCount();
   const categoryTotals = getCategoryTotals();
@@ -92,16 +248,22 @@ export default function Dashboard() {
 
   return (
     <div className="dash">
-      {/* Abertura: o total do mês */}
+      {/* Abertura: quanto você tem e quanto gastou no mês */}
       <header className="dash-hero">
-        <div>
+        <div className="dash-hero-main">
           <h1 className="dash-month">{monthTitle}</h1>
-          <p className={`dash-total ${totalExpenses > 0 ? 'money-out' : ''}`}>{formatCurrency(totalExpenses)}</p>
-          <p className="dash-sub">
-            {transactionCount === 0
-              ? 'Nenhum gasto registrado neste mês.'
-              : `gastos em ${transactionCount} ${transactionCount === 1 ? 'lançamento' : 'lançamentos'} neste mês`}
-          </p>
+          <div className="dash-figures">
+            <BalanceFigure info={balanceInfo} onSave={setBalance} />
+
+            <div className="dash-figure dash-figure--spent">
+              <p className={`dash-total ${totalExpenses > 0 ? 'money-out' : ''}`}>{formatCurrency(totalExpenses)}</p>
+              <p className="dash-sub">
+                {transactionCount === 0
+                  ? 'Nenhum gasto registrado neste mês.'
+                  : `gastos em ${transactionCount} ${transactionCount === 1 ? 'lançamento' : 'lançamentos'} neste mês`}
+              </p>
+            </div>
+          </div>
         </div>
         <Link to="/adicionar" className="btn btn-primary dash-cta">
           <MdAdd /> Adicionar gasto

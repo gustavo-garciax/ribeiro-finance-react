@@ -1,0 +1,346 @@
+/* ==========================================
+   PARCELAS
+   Formulário à esquerda, uma planilha por compra à direita.
+   ========================================== */
+
+.inst-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+/* Formulário */
+.inst-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  position: sticky;
+  top: 24px;
+}
+
+.inst-form .panel-title {
+  margin-bottom: 0;
+}
+
+.inst-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.inst-mode {
+  border: none;
+}
+
+.inst-mode-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border: 1px solid var(--pauta-forte);
+  border-radius: var(--raio-sm);
+  background: var(--papel);
+}
+
+.inst-mode-option {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border-radius: 4px;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--tinta-2);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.inst-mode-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.inst-mode-option.is-on {
+  background: var(--folha);
+  color: var(--tinta);
+  box-shadow: 0 1px 2px rgba(var(--tinta-rgb), 0.12);
+}
+
+.inst-mode-option:has(input:focus-visible) {
+  outline: 2px solid var(--tinta);
+  outline-offset: 1px;
+}
+
+.inst-preview {
+  padding: 10px 12px;
+  border-radius: var(--raio-sm);
+  background: var(--papel);
+  font-size: var(--t-sm);
+  color: var(--tinta-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.inst-error {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--vermelho);
+}
+
+/* Lista de planilhas */
+.inst-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.inst-plan-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.inst-plan-info {
+  min-width: 0;
+}
+
+.inst-plan-info .panel-title {
+  overflow-wrap: anywhere;
+}
+
+.inst-plan-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 6px;
+  font-size: var(--t-sm);
+  color: var(--tinta-2);
+}
+
+.inst-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--verde-claro);
+  color: var(--verde);
+  font-size: var(--t-xs);
+  font-weight: 700;
+}
+
+.inst-badge--done {
+  background: var(--papel);
+  color: var(--tinta-2);
+}
+
+.inst-delete {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--tinta-3);
+  font-size: 20px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.inst-delete:hover {
+  background: var(--vermelho-claro);
+  color: var(--vermelho);
+}
+
+.inst-confirm {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.inst-confirm-yes,
+.inst-confirm-no {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--raio-sm);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.inst-confirm-yes {
+  border: 1px solid var(--vermelho);
+  background: var(--vermelho);
+  color: #ffffff;
+}
+
+.inst-confirm-yes:hover:not(:disabled) {
+  background: #be123c;
+}
+
+.inst-confirm-no {
+  border: 1px solid var(--pauta-forte);
+  background: var(--folha);
+  color: var(--tinta-2);
+}
+
+.inst-confirm-yes:disabled,
+.inst-confirm-no:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* A planilha: células com grade, cabeçalho e total fixos ao rolar */
+.inst-sheet {
+  max-height: 440px;
+  overflow: auto;
+  border: 1px solid var(--pauta-forte);
+  border-radius: var(--raio-sm);
+}
+
+.inst-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.inst-table th,
+.inst-table td {
+  height: 40px;
+  padding: 0 12px;
+  text-align: left;
+  white-space: nowrap;
+  border-right: 1px solid var(--pauta);
+  border-bottom: 1px solid var(--pauta);
+}
+
+.inst-table th:last-child,
+.inst-table td:last-child {
+  border-right: none;
+}
+
+.inst-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--papel);
+  border-bottom-color: var(--pauta-forte);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: var(--tinta-2);
+}
+
+.inst-table tfoot td,
+.inst-table tfoot th {
+  position: sticky;
+  bottom: 0;
+  background: var(--papel);
+  border-top: 1px solid var(--pauta-forte);
+  border-bottom: none;
+  font-weight: 700;
+}
+
+.inst-col-check {
+  width: 44px;
+  text-align: center !important;
+}
+
+.inst-col-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primaria);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.inst-col-check input:disabled {
+  cursor: wait;
+}
+
+.inst-col-n {
+  width: 84px;
+  color: var(--tinta-3);
+}
+
+.inst-col-money {
+  text-align: right !important;
+  font-weight: 600;
+}
+
+.inst-remaining {
+  color: var(--tinta-2);
+}
+
+/* Estados das linhas */
+.inst-table tbody tr.is-paid td {
+  color: var(--tinta-3);
+}
+
+.inst-table tbody tr.is-paid .inst-status {
+  color: var(--verde);
+  font-weight: 600;
+}
+
+.inst-table tbody tr.is-current td {
+  background: var(--verde-claro);
+}
+
+.inst-table tbody tr.is-current td:first-child {
+  box-shadow: inset 3px 0 0 var(--verde-vivo);
+}
+
+.inst-table tbody tr.is-current .inst-col-n,
+.inst-table tbody tr.is-current .inst-status {
+  color: var(--verde);
+  font-weight: 700;
+}
+
+.inst-table tbody tr.is-overdue .inst-status {
+  color: var(--vermelho);
+  font-weight: 700;
+}
+
+.inst-table tbody tr.is-overdue.is-current td {
+  background: var(--vermelho-claro);
+}
+
+.inst-table tbody tr.is-overdue.is-current td:first-child {
+  box-shadow: inset 3px 0 0 var(--vermelho);
+}
+
+.inst-table tbody tr.is-overdue.is-current .inst-col-n {
+  color: var(--vermelho);
+}
+
+/* ==========================================
+   RESPONSIVO
+   ========================================== */
+@media (max-width: 1100px) {
+  .inst-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .inst-form {
+    position: static;
+    max-width: 560px;
+  }
+}
+
+@media (max-width: 600px) {
+  .inst-table th,
+  .inst-table td {
+    padding: 0 8px;
+  }
+
+  .inst-col-n {
+    width: auto;
+  }
+}

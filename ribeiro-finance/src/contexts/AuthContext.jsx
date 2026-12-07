@@ -11,8 +11,9 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // O primeiro evento (INITIAL_SESSION) já traz a sessão salva no navegador,
-    // então a pessoa continua logada depois de recarregar a página.
+    // O primeiro evento (INITIAL_SESSION) traz a sessão da aba, se houver.
+    // Ela só existe enquanto a aba está aberta (ver supabaseClient.js):
+    // recarregar mantém o login, abrir o site de novo pede login.
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, newSession) => {

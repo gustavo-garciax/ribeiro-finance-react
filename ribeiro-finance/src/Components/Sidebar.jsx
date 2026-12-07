@@ -7,6 +7,7 @@ import {
   MdAdd,
   MdOutlineInsights,
   MdOutlineFlag,
+  MdOutlineCreditCard,
   MdOutlineSettings,
   MdLogout,
   MdCalculate,
@@ -22,6 +23,7 @@ const navItems = [
   { path: '/adicionar', icon: <MdAdd />, label: 'Adicionar gasto' },
   { path: '/analises', icon: <MdOutlineInsights />, label: 'Análises' },
   { path: '/metas', icon: <MdOutlineFlag />, label: 'Metas' },
+  { path: '/parcelas', icon: <MdOutlineCreditCard />, label: 'Parcelas' },
   { path: '/configuracoes', icon: <MdOutlineSettings />, label: 'Configurações' },
 ]
 

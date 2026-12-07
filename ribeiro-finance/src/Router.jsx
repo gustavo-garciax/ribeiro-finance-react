@@ -6,6 +6,7 @@ import Dashboard from './Pages/Dashboard'
 import AdicionarGasto from './Pages/AdicionarGasto'
 import Analises from './Pages/Analises'
 import Metas from './Pages/Metas'
+import Parcelas from './Pages/Parcelas'
 import Configuracoes from './Pages/Configuracoes'
 import NotFound from './Pages/NotFound'
 import Login from './Pages/Login'
@@ -58,6 +59,7 @@ export default function Router() {
           <Route path="/editar/:id" element={<AdicionarGasto />} />
           <Route path="/analises" element={<Analises />} />
           <Route path="/metas" element={<Metas />} />
+          <Route path="/parcelas" element={<Parcelas />} />
           <Route path="/configuracoes" element={<Configuracoes />} />
           <Route path="*" element={<NotFound />} />
         </Route>
