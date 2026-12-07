@@ -46,6 +46,174 @@
   flex-shrink: 0;
 }
 
+/* Saldo e gastos lado a lado, separados como colunas de um livro-caixa */
+.dash-hero-main {
+  min-width: 0;
+}
+
+.dash-figures {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 10px;
+}
+
+.dash-figure {
+  min-width: 0;
+  padding-right: 40px;
+}
+
+.dash-figure--spent {
+  padding: 0 0 0 40px;
+  border-left: 1px solid var(--pauta-forte);
+}
+
+.dash-figures .dash-total {
+  font-size: clamp(2.25rem, 4.2vw, 4rem);
+  margin-top: 0;
+}
+
+.dash-total--empty {
+  color: var(--pauta-forte);
+}
+
+/* Saldo + olho para ocultar */
+.dash-balance-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dash-balance-row .dash-total {
+  margin-bottom: 12px;
+}
+
+.dash-total--hidden {
+  color: var(--tinta-3);
+  letter-spacing: 0.02em;
+}
+
+.balance-eye {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 12px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--pauta-forte);
+  border-radius: 50%;
+  background: var(--folha);
+  color: var(--tinta-2);
+  font-size: 22px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.balance-eye:hover {
+  border-color: var(--verde);
+  color: var(--verde);
+}
+
+.balance-eye[aria-pressed='true'] {
+  color: var(--tinta-3);
+}
+
+.dash-calc {
+  margin-top: 6px;
+  max-width: 38ch;
+  font-size: var(--t-sm);
+  color: var(--tinta-3);
+}
+
+.balance-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 14px;
+}
+
+.balance-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--verde);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  cursor: pointer;
+  text-underline-offset: 3px;
+}
+
+.balance-action svg {
+  font-size: 1.15em;
+}
+
+.balance-action:hover {
+  text-decoration: underline;
+}
+
+.balance-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.balance-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.balance-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 160px;
+  height: 44px;
+  padding: 0 12px;
+  background: var(--folha);
+  border: 1px solid var(--pauta-forte);
+  border-radius: var(--raio-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.balance-input:focus-within {
+  border-color: var(--verde-vivo);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
+.balance-input span {
+  font-size: var(--t-sm);
+  font-weight: 700;
+  color: var(--tinta-3);
+}
+
+.balance-input input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: none;
+  font-weight: 700;
+  outline: none;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.balance-input input::-webkit-outer-spin-button,
+.balance-input input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.balance-error {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--vermelho);
+}
+
 /* Distribuição por categoria */
 .dash-split-head {
   display: flex;
@@ -286,6 +454,12 @@
   .dash-grid {
     grid-template-columns: 1fr;
   }
+
+  /* o botão de gasto desce para baixo dos números */
+  .dash-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 @media (max-width: 600px) {
@@ -296,6 +470,22 @@
 
   .dash-total {
     white-space: normal;
+  }
+
+  /* saldo em cima, gastos embaixo */
+  .dash-figures {
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .dash-figure {
+    padding-right: 0;
+  }
+
+  .dash-figure--spent {
+    padding: 20px 0 0;
+    border-left: none;
+    border-top: 1px solid var(--pauta-forte);
   }
 
   .dash-chart {

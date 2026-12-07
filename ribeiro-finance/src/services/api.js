@@ -89,6 +89,28 @@ export const goalService = {
   },
 };
 
+// Saldo: uma linha por usuário com o valor informado e o momento (set_at).
+// O set_at é preenchido pelo banco a cada gravação.
+export const balanceService = {
+  get: async () => {
+    const { data, error } = await supabase.from('balances').select('*').maybeSingle();
+    if (error) throw error;
+    return data; // null se a pessoa ainda não informou o saldo
+  },
+
+  set: async (amount) => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('Faça login para salvar o saldo.');
+    const { data, error } = await supabase
+      .from('balances')
+      .upsert({ user_id: session.user.id, amount }, { onConflict: 'user_id' })
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+};
+
 // Categorias: cada usuário tem as suas (as padrão são criadas no cadastro).
 export const categoryService = {
   getAll: async () => {
