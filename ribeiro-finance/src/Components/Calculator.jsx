@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MdBackspace, MdClose, MdDragIndicator } from 'react-icons/md'
+import { PERCENT_MODES, calculatePercent, cleanNumber, parseNumberBR } from '../utils/percentage'
 import './Calculator.css'
 
 const MAX_DIGITS = 15
@@ -18,7 +19,13 @@ function evaluate(list) {
     else stack.push(op === '−' ? -n : n)
   }
   const result = stack.reduce((a, b) => a + b, 0)
-  return Math.round(result * 1e10) / 1e10 // evita 0,1 + 0,2 = 0,30000000000000004
+  // Evita 0,1 + 0,2 = 0,30000000000000004 e também 350.000,35 × 12 = 4.200.004,199999999
+  return cleanNumber(result)
+}
+
+// Número -> texto sem notação científica e com até 10 casas: 1e-7 -> "0.0000001"
+function toPlain(n) {
+  return (n + 0).toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 10 })
 }
 
 // "1234.5" -> "1.234,5" (mantém vírgula e zeros que a pessoa ainda está digitando)
@@ -61,6 +68,10 @@ export default function Calculator({ onClose }) {
   const [justEvaluated, setJustEvaluated] = useState(false)
   const [error, setError] = useState(false)
   const [pos, setPos] = useState(null) // null = posição padrão (lado direito)
+  const [tab, setTab] = useState('calc') // 'calc' ou 'percent'
+  const [percentMode, setPercentMode] = useState('de')
+  const [percentA, setPercentA] = useState('')
+  const [percentB, setPercentB] = useState('')
 
   const panelRef = useRef(null)
   const dragRef = useRef(null)
@@ -131,7 +142,7 @@ export default function Calculator({ onClose }) {
       return
     }
     setHistory(`${expression} =`)
-    setCurrent(String(result))
+    setCurrent(toPlain(result))
   }
 
   const backspace = () => {
@@ -147,14 +158,31 @@ export default function Calculator({ onClose }) {
     if (tokens.length >= 2) {
       const prev = tokens[tokens.length - 2]
       setTokens(tokens.slice(0, -2))
-      setCurrent(String(prev))
+      setCurrent(toPlain(prev))
     }
   }
 
+  // Igual ao celular: 200 + 10% = 220 e 200 − 10% = 180 (o % vira parte do valor anterior).
+  // Com × e ÷ é só dividir por 100: 200 × 10% = 20.
   const percent = () => {
     if (error || current === '' || current === '-') return
-    setCurrent(String(Math.round((Number(current) / 100) * 1e10) / 1e10))
+    const value = Number(current)
+    const lastOp = tokens[tokens.length - 1]
+    let result = value / 100
+    if ((lastOp === '+' || lastOp === '−') && tokens.length >= 2) {
+      result = (evaluate(tokens.slice(0, -1)) * value) / 100
+    }
+    setCurrent(toPlain(cleanNumber(result)))
     setJustEvaluated(false)
+  }
+
+  // Leva o resultado da aba Porcentagem para a calculadora
+  const applyPercentResult = (value) => {
+    if (error || justEvaluated) {
+      reset()
+    }
+    setCurrent(toPlain(value))
+    setTab('calc')
   }
 
   const press = (key) => {
@@ -174,8 +202,10 @@ export default function Calculator({ onClose }) {
 
   // Guardamos a função mais recente num ref para o listener não ficar velho
   const pressRef = useRef(press)
+  const tabRef = useRef(tab)
   useEffect(() => {
     pressRef.current = press
+    tabRef.current = tab
   })
 
   useEffect(() => {
@@ -184,6 +214,12 @@ export default function Calculator({ onClose }) {
       const tag = e.target?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return
       if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.key === 'Escape') {
+        onClose()
+        return
+      }
+      // Na aba Porcentagem, as teclas não mexem na conta escondida
+      if (tabRef.current !== 'calc') return
 
       const map = { '+': '+', '-': '−', '*': '×', 'x': '×', '/': '÷' }
       let key = null
@@ -194,14 +230,13 @@ export default function Calculator({ onClose }) {
       else if (e.key === 'Backspace') key = { type: 'back' }
       else if (e.key === 'Delete') key = { type: 'clear' }
       else if (e.key === '%') key = { type: 'percent' }
-      else if (e.key === 'Escape') {
-        onClose()
-        return
-      }
       if (!key) return
 
-      // Enter num botão ou link em foco já "clica" nele; não calcula por cima
-      if (e.key === 'Enter' && (tag === 'BUTTON' || tag === 'A')) return
+      // Enter num botão ou link em foco já "clica" nele; não calcula por cima.
+      // Exceção: as teclas da própria calculadora. Depois de clicar no "+" com o mouse,
+      // ele fica em foco, e o Enter tem que dar o resultado, não somar de novo.
+      const isCalcKey = e.target?.classList?.contains('calc-key')
+      if (e.key === 'Enter' && (tag === 'BUTTON' || tag === 'A') && !isCalcKey) return
       e.preventDefault()
       pressRef.current(key)
     }
@@ -285,24 +320,138 @@ export default function Calculator({ onClose }) {
         </button>
       </header>
 
-      <div className="calc-screen" aria-live="polite">
-        <div className="calc-expression">{expression || ' '}</div>
-        <div className={`calc-display ${error ? 'calc-display--error' : ''}`}>{display}</div>
+      <div className="calc-tabs" role="tablist" aria-label="Modo da calculadora">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'calc'}
+          className={`calc-tab ${tab === 'calc' ? 'calc-tab--active' : ''}`}
+          onClick={() => setTab('calc')}
+        >
+          Calculadora
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'percent'}
+          className={`calc-tab ${tab === 'percent' ? 'calc-tab--active' : ''}`}
+          onClick={() => setTab('percent')}
+        >
+          Porcentagem
+        </button>
       </div>
 
-      <div className="calc-keys">
-        {KEYS.map((key, i) => (
-          <button
-            key={i}
-            type="button"
-            className={`calc-key ${key.className ?? ''}`}
-            onClick={() => press(key)}
-            aria-label={key.aria}
-          >
-            {key.label}
-          </button>
-        ))}
-      </div>
+      {tab === 'calc' ? (
+        <>
+          <div className="calc-screen" aria-live="polite">
+            <div className="calc-expression">{expression || ' '}</div>
+            <div className={`calc-display ${error ? 'calc-display--error' : ''}`}>{display}</div>
+          </div>
+
+          <div className="calc-keys">
+            {KEYS.map((key, i) => (
+              <button
+                key={i}
+                type="button"
+                className={`calc-key ${key.className ?? ''}`}
+                onClick={() => press(key)}
+                aria-label={key.aria}
+              >
+                {key.label}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <PercentPanel
+          mode={percentMode}
+          onModeChange={setPercentMode}
+          a={percentA}
+          b={percentB}
+          onAChange={setPercentA}
+          onBChange={setPercentB}
+          onUseResult={applyPercentResult}
+        />
+      )}
     </section>
+  )
+}
+
+// ---------- Aba Porcentagem ----------
+
+function PercentPanel({ mode, onModeChange, a, b, onAChange, onBChange, onUseResult }) {
+  const config = PERCENT_MODES.find((m) => m.id === mode) ?? PERCENT_MODES[0]
+  const numA = parseNumberBR(a)
+  const numB = parseNumberBR(b)
+  const invalid = (a.trim() !== '' && numA === null) || (b.trim() !== '' && numB === null)
+  const result = invalid ? null : calculatePercent(config.id, numA, numB)
+  const ready = Boolean(result) && result.error === undefined
+
+  let display = '0'
+  let detail = 'Preencha os dois campos'
+  let isError = false
+  if (invalid) {
+    display = 'Erro'
+    detail = 'Use só números, por exemplo 1.250,50'
+    isError = true
+  } else if (result?.error) {
+    display = 'Erro'
+    detail = result.error
+    isError = true
+  } else if (result) {
+    display = result.text
+    detail = result.detail
+  }
+
+  return (
+    <div className="calc-percent">
+      <label className="calc-field">
+        <span className="calc-field__label">Tipo de conta</span>
+        <select className="calc-input" value={config.id} onChange={(e) => onModeChange(e.target.value)}>
+          {PERCENT_MODES.map((m) => (
+            <option key={m.id} value={m.id}>{m.label}</option>
+          ))}
+        </select>
+      </label>
+
+      <div className="calc-percent__fields">
+        <label className="calc-field">
+          <span className="calc-field__label">{config.first}</span>
+          <input
+            className="calc-input"
+            type="text"
+            inputMode="decimal"
+            placeholder="0"
+            value={a}
+            onChange={(e) => onAChange(e.target.value)}
+          />
+        </label>
+        <label className="calc-field">
+          <span className="calc-field__label">{config.second}</span>
+          <input
+            className="calc-input"
+            type="text"
+            inputMode="decimal"
+            placeholder="0"
+            value={b}
+            onChange={(e) => onBChange(e.target.value)}
+          />
+        </label>
+      </div>
+
+      <div className="calc-screen calc-percent__screen" aria-live="polite">
+        <div className="calc-expression" title={detail}>{detail}</div>
+        <div className={`calc-display ${isError ? 'calc-display--error' : ''}`}>{display}</div>
+      </div>
+
+      <button
+        type="button"
+        className="calc-key calc-key--equals calc-percent__use"
+        disabled={!ready}
+        onClick={() => onUseResult(result.value)}
+      >
+        Usar na calculadora
+      </button>
+    </div>
   )
 }
