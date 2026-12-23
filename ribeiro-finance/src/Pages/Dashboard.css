@@ -187,6 +187,15 @@
 }
 
 /* Contas do Bradesco */
+.bank-times {
+  font-size: var(--t-sm);
+  color: var(--tinta-2);
+}
+
+.bank-times strong {
+  color: var(--tinta);
+}
+
 .bank-accounts {
   list-style: none;
   display: grid;

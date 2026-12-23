@@ -135,9 +135,36 @@ function ConnectionStatus({ item, showCode, syncedAt }) {
   );
 }
 
+// Passou bem das 24 horas desde a última coleta: a seguinte está atrasada
+const LATE_AFTER_MS = 26 * 60 * 60 * 1000;
+
+// Quando o app foi atualizado e de quando são os dados do banco. São horários
+// diferentes: a Pluggy coleta primeiro, o app lê depois.
+function UpdateTimes({ sync, collectedAt, waiting, late }) {
+  return (
+    <div className="bank-times">
+      {sync?.appUpdatedAt && (
+        <p>
+          App atualizado em <strong>{dayMonthTime.format(new Date(sync.appUpdatedAt))}</strong>
+          {sync.automatic ? ', automaticamente' : ', pelo botão'}
+        </p>
+      )}
+      {collectedAt && <p>Dados coletados do banco em {dayMonthTime.format(new Date(collectedAt))}</p>}
+      {waiting && <p>O banco ainda não enviou dados</p>}
+      {late && <p>A coleta seguinte da Pluggy ainda não chegou.</p>}
+      {sync?.lastFailureAt && (
+        <p className="bank-error">
+          A atualização {sync.failureAutomatic ? 'automática' : 'pelo botão'} de{' '}
+          {dayMonthTime.format(new Date(sync.lastFailureAt))} não funcionou.
+        </p>
+      )}
+    </div>
+  );
+}
+
 // Contas do Bradesco (via Pluggy): saldo de cada conta e situação da coleta
-function BankPanel({ bank, error }) {
-  if (!bank && !error) return null;
+function BankPanel({ bank, sync, error }) {
+  if (!bank && !sync && !error) return null;
 
   const items = bank?.items ?? [];
   // O saldo da conta corrente já aparece lá em cima; aqui ficam só os cartões
@@ -154,18 +181,20 @@ function BankPanel({ bank, error }) {
     .filter(Boolean)
     .sort()
     .pop();
+  const collectedAt = lastCollected ?? sync?.bankCollectedAt;
+  // Depois de tocar em Atualizar, quem avisa do atraso é a própria conexão, logo abaixo
+  const late = !bank && Boolean(collectedAt) && now - new Date(collectedAt) > LATE_AFTER_MS;
 
   return (
     <section className="panel bank-panel" aria-labelledby="bank-title">
       <div className="dash-split-head">
         <h2 id="bank-title" className="panel-title">Bradesco</h2>
-        {bank && (
-          <p className="panel-note">
-            {lastCollected
-              ? `Dados coletados do banco em ${dayMonthTime.format(new Date(lastCollected))}`
-              : 'O banco ainda não enviou dados'}
-          </p>
-        )}
+        <UpdateTimes
+          sync={sync}
+          collectedAt={collectedAt}
+          waiting={Boolean(bank) && !collectedAt}
+          late={late}
+        />
       </div>
 
       {error && <p className="bank-error" role="alert">{error}</p>}
@@ -266,6 +295,7 @@ export default function Dashboard() {
     removeTransaction,
     balance,
     bank,
+    bankSync,
     syncBank,
   } = useFinance();
   const { theme } = useTheme();
@@ -404,7 +434,7 @@ export default function Dashboard() {
         )}
       </section>
 
-      <BankPanel bank={bank} error={syncError} />
+      <BankPanel bank={bank} sync={bankSync} error={syncError} />
 
       {/* Para onde foi o dinheiro */}
       <section className="panel dash-split" aria-labelledby="split-title">

@@ -70,6 +70,14 @@ export const bankSyncService = {
     }
     return data;
   },
+
+  // Quando o app foi atualizado pela última vez (pelo botão ou sozinho).
+  // Quem grava é a Edge Function; o app só lê.
+  getStatus: async () => {
+    const { data, error } = await supabase.from('bank_sync').select('*').maybeSingle();
+    if (error) throw error;
+    return data; // null enquanto não houve nenhuma atualização
+  },
 };
 
 // Regras de categoria: "esta loja/pessoa (match_key) → esta categoria".

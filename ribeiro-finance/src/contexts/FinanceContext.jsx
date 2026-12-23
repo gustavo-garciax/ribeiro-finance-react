@@ -38,6 +38,18 @@ function normalizeBalance(b) {
   return b ? { amount: Number(b.amount), setAt: b.set_at } : null;
 }
 
+function normalizeBankSync(s) {
+  return s
+    ? {
+        appUpdatedAt: s.app_updated_at,
+        automatic: s.updated_by === 'auto',
+        bankCollectedAt: s.bank_collected_at,
+        lastFailureAt: s.last_failure_at,
+        failureAutomatic: s.last_failure_by === 'auto',
+      }
+    : null;
+}
+
 export function FinanceProvider({ children }) {
   const [transactions, setTransactions] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -45,6 +57,7 @@ export function FinanceProvider({ children }) {
   const [balance, setBalanceState] = useState(null); // saldo do banco: { amount, setAt } ou null
   const [installmentPlans, setInstallmentPlans] = useState([]);
   const [bank, setBank] = useState(null); // última resposta da atualização do banco
+  const [bankSync, setBankSync] = useState(null); // horário da última atualização (botão ou automática)
   const [monthlyData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -53,12 +66,13 @@ export function FinanceProvider({ children }) {
   // allSettled: se uma tabela falhar, as outras ainda carregam.
   useEffect(() => {
     async function load() {
-      const [txResult, goalsResult, catsResult, balanceResult, plansResult] = await Promise.allSettled([
+      const [txResult, goalsResult, catsResult, balanceResult, plansResult, syncResult] = await Promise.allSettled([
         transactionService.getAll(),
         goalService.getAll(),
         categoryService.getAll(),
         balanceService.get(),
         installmentService.getAll(),
+        bankSyncService.getStatus(),
       ]);
 
       if (txResult.status === 'fulfilled') {
@@ -93,6 +107,12 @@ export function FinanceProvider({ children }) {
         setInstallmentPlans(plansResult.value.map(normalizePlan));
       } else {
         console.error('Erro ao carregar parcelas:', plansResult.reason);
+      }
+
+      if (syncResult.status === 'fulfilled') {
+        setBankSync(normalizeBankSync(syncResult.value));
+      } else {
+        console.error('Erro ao carregar o horário da atualização:', syncResult.reason);
       }
 
       setLoading(false);
@@ -194,12 +214,18 @@ export function FinanceProvider({ children }) {
   const syncBank = useCallback(async () => {
     const result = await bankSyncService.sync();
     setBank(result);
-    const [fresh, freshBalance] = await Promise.all([
+    const [fresh, freshBalance, freshSync] = await Promise.all([
       transactionService.getAll(),
       balanceService.get(),
+      // Sem o horário, os dados novos continuam valendo
+      bankSyncService.getStatus().catch((err) => {
+        console.error('Erro ao carregar o horário da atualização:', err);
+        return null;
+      }),
     ]);
     setTransactions(fresh.map(normalizeTransaction));
     setBalanceState(normalizeBalance(freshBalance));
+    if (freshSync) setBankSync(normalizeBankSync(freshSync));
     return result;
   }, []);
 
@@ -350,6 +376,7 @@ export function FinanceProvider({ children }) {
       balance,
       installmentPlans,
       bank,
+      bankSync,
       syncBank,
       monthlyData,
       loading,
@@ -380,6 +407,7 @@ export function FinanceProvider({ children }) {
       balance,
       installmentPlans,
       bank,
+      bankSync,
       syncBank,
       monthlyData,
       loading,
