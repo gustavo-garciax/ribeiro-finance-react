@@ -124,94 +124,135 @@
   color: var(--tinta-3);
 }
 
-.balance-actions {
+/* Atualizar dados do banco */
+.dash-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 14px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
-.balance-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--verde);
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+/* Resumo do mês */
+.month-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.month-summary-grid dt {
   font-size: var(--t-sm);
-  font-weight: 700;
-  cursor: pointer;
-  text-underline-offset: 3px;
+  color: var(--tinta-2);
 }
 
-.balance-action svg {
-  font-size: 1.15em;
+.month-summary-grid dd {
+  margin: 4px 0 0;
+  font-size: var(--t-xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
-.balance-action:hover {
-  text-decoration: underline;
+.month-summary-left {
+  padding-left: 16px;
+  border-left: 1px solid var(--pauta-forte);
 }
 
-.balance-form {
+@media (max-width: 600px) {
+  .month-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .month-summary-left {
+    padding: 12px 0 0;
+    border-left: none;
+    border-top: 1px solid var(--pauta-forte);
+  }
+}
+
+/* Contas do Bradesco */
+.bank-accounts {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  column-gap: 32px;
+  margin-top: 8px;
+}
+
+.bank-account {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--pauta);
+}
+
+.bank-account-name {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 14px;
+  min-width: 0;
+  font-weight: 600;
 }
 
-.balance-form-row {
+.bank-account-value {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.balance-input {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 160px;
-  height: 44px;
-  padding: 0 12px;
-  background: var(--folha);
-  border: 1px solid var(--pauta-forte);
-  border-radius: var(--raio-sm);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.balance-input:focus-within {
-  border-color: var(--verde-vivo);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
-}
-
-.balance-input span {
-  font-size: var(--t-sm);
+  flex-direction: column;
+  align-items: flex-end;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+.bank-account-meta {
+  font-size: var(--t-xs);
+  font-weight: 400;
   color: var(--tinta-3);
 }
 
-.balance-input input {
-  width: 100%;
-  min-width: 0;
-  border: none;
-  background: none;
-  font-weight: 700;
-  outline: none;
-  -moz-appearance: textfield;
-  appearance: textfield;
+.bank-status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 14px;
+  font-size: var(--t-sm);
+  color: var(--tinta-2);
 }
 
-.balance-input input::-webkit-outer-spin-button,
-.balance-input input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-.balance-error {
+.bank-error {
   font-size: var(--t-sm);
   font-weight: 600;
   color: var(--vermelho);
+}
+
+/* Marcas na lista: de onde veio e se já compensou */
+.ledger-tag {
+  padding: 1px 6px;
+  border: 1px solid var(--pauta-forte);
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--tinta-2);
+}
+
+.ledger-tag--pending {
+  border-style: dashed;
+  color: var(--tinta-3);
 }
 
 /* Distribuição por categoria */
@@ -466,6 +507,10 @@
   .dash-hero {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .dash-actions .dash-cta {
+    flex: 1;
   }
 
   .dash-total {

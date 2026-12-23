@@ -1,0 +1,408 @@
+// =====================================================================
+// RibeiroFinance: pluggy-sync
+//
+// Busca contas, saldos e transações do Bradesco (via Pluggy) e grava as
+// transações no banco sem duplicar.
+//
+// Segurança:
+//   - Nenhuma chave fica neste arquivo. Tudo vem dos secrets do Supabase:
+//       PLUGGY_CLIENT_ID, PLUGGY_CLIENT_SECRET, PLUGGY_ITEM_IDS, ALLOWED_USER_ID
+//   - Antes de qualquer chamada à Pluggy, a função confere no Supabase quem
+//     está logado. Se não for o ALLOWED_USER_ID, responde 403 e para.
+//   - A gravação usa o login da própria pessoa (não a chave mestra), então
+//     as regras de RLS da tabela continuam valendo.
+//
+// Documentação usada (Pluggy):
+//   POST /auth, GET /items/{id}, PATCH /items/{id}, GET /accounts,
+//   GET /v2/transactions (paginação por cursor; a /transactions antiga
+//   foi descontinuada).
+// =====================================================================
+
+import { createClient } from 'jsr:@supabase/supabase-js@2';
+
+const PLUGGY_API = 'https://api.pluggy.ai';
+// A partir de quando importar: nada antes desta data entra no app.
+// Fixa de propósito: em janeiro, dezembro continua lá e janeiro soma em cima.
+const IMPORT_FROM = '2026-12-01';
+// A cada atualização relê no máximo os últimos 90 dias (para pegar
+// pendentes que viraram lançados e transações que o banco manda atrasadas).
+const DAYS_BACK = 90;
+const REFRESH_AFTER_MIN = 15; // só pede dados novos ao banco se a última coleta for mais antiga que isso
+
+// A proteção é o token de login (não há cookies), então liberar a origem é seguro.
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
+
+// ---------------------------------------------------------------------
+// Pluggy
+// ---------------------------------------------------------------------
+
+async function pluggyAuth(clientId: string, clientSecret: string): Promise<string> {
+  const res = await fetch(`${PLUGGY_API}/auth`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ clientId, clientSecret }),
+  });
+  if (!res.ok) {
+    // Não registra o corpo da requisição (tem o secret); só o status e o código de erro
+    const err = await res.json().catch(() => ({}));
+    throw new Error(`Pluggy /auth falhou: ${res.status} ${err?.code ?? ''}`.trim());
+  }
+  const { apiKey } = await res.json();
+  return apiKey;
+}
+
+async function pluggyGet(apiKey: string, path: string) {
+  const res = await fetch(`${PLUGGY_API}${path}`, { headers: { 'X-API-KEY': apiKey } });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(`Pluggy GET ${path.split('?')[0]} falhou: ${res.status} ${err?.code ?? ''}`.trim());
+  }
+  return res.json();
+}
+
+// Pede ao banco uma nova coleta. É assíncrono: os dados chegam em alguns
+// minutos. Limite da Pluggy: 20 por minuto, então só pedimos quando faz sentido.
+async function pluggyRefreshItem(apiKey: string, itemId: string) {
+  const res = await fetch(`${PLUGGY_API}/items/${itemId}`, {
+    method: 'PATCH',
+    headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  return res.ok;
+}
+
+async function listAccounts(apiKey: string, itemId: string) {
+  const all: any[] = [];
+  let page = 1;
+  while (true) {
+    const data = await pluggyGet(apiKey, `/accounts?itemId=${itemId}&pageSize=500&page=${page}`);
+    all.push(...(data.results ?? []));
+    if (!data.totalPages || page >= data.totalPages) break;
+    page += 1;
+  }
+  return all;
+}
+
+// /v2/transactions: segue o cursor "next" até acabar
+async function listTransactions(apiKey: string, accountId: string, dateFrom: string) {
+  const all: any[] = [];
+  let path = `/v2/transactions?accountId=${accountId}&dateFrom=${dateFrom}`;
+  for (let guard = 0; guard < 50; guard++) {
+    const data = await pluggyGet(apiKey, path);
+    all.push(...(data.results ?? []));
+    const next: string | null = data.next ?? null;
+    if (!next) break;
+    if (next.startsWith('http')) path = next.replace(PLUGGY_API, '');
+    else if (next.startsWith('?')) path = `/v2/transactions${next}`;
+    else path = `/v2/transactions?accountId=${accountId}&after=${encodeURIComponent(next)}`;
+  }
+  return all;
+}
+
+// ---------------------------------------------------------------------
+// Conversão para o formato do app
+// ---------------------------------------------------------------------
+
+// Pagamento de fatura do cartão: o gasto já entrou como compras no cartão,
+// então importar o pagamento contaria o mesmo dinheiro duas vezes.
+function isCardBillPayment(tx: any, accountType: string): boolean {
+  const category = String(tx.category ?? '').toLowerCase();
+  const desc = String(tx.description ?? '').toLowerCase();
+  if (category.includes('credit card payment')) return true;
+  if (/pag(to|amento)?\.?\s*(de\s*)?fatura/.test(desc)) return true;
+  if (/pag(to|amento)?\.?\s*(de\s*)?cart(a|ã)o/.test(desc)) return true;
+  // No cartão, o pagamento aparece como crédito "pagamento recebido"
+  if (accountType === 'CREDIT' && tx.amount < 0 && /pagamento\s*recebido/.test(desc)) return true;
+  return false;
+}
+
+// Banco: valor negativo = saiu dinheiro.
+// Cartão: valor positivo = compra; negativo = estorno/crédito.
+function toType(tx: any, accountType: string): 'income' | 'expense' {
+  if (accountType === 'CREDIT') return tx.amount > 0 ? 'expense' : 'income';
+  return tx.amount < 0 ? 'expense' : 'income';
+}
+
+// A Pluggy manda a data em UTC. Datas "cheias" (meia-noite UTC) já são o dia
+// certo; as com horário são convertidas para o horário de Brasília.
+function toLocalDate(iso: string): string {
+  if (/T00:00:00(\.000)?Z$/.test(iso)) return iso.slice(0, 10);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(iso));
+}
+
+// 1º: pelo nome do estabelecimento na descrição do extrato (é o que o
+// Bradesco manda: "COMPRA ELO DEBITO VISTA - SEARA ALIMENTOS", "PIX ... UBER").
+const DESCRIPTION_RULES: [RegExp, string][] = [
+  [/\buber\b|\b99\s?(app|pop|taxi)|autopass|bilhete unico|sptrans|\bmetro\b|cptm|emv cmt|top\s?pass|estacion|estapar|\bpvm\b|zona azul|posto|combust|ipiranga|shell|petrobras|sem parar|conectcar|veloe|pedagio/, 'Transporte'],
+  [/ifood|rappi|aiqfome|restaurant|grill|churrasc|lanch|pizza|burger|mc ?donald|\bbk\b|habib|subway|padaria|panific|confeit|mercado|supermerc|atacad|assai|carrefour|pao de acucar|hortifruti|acougue|alimentos|conveniencia|cafeteria|\bcafe\b|sorvet|doceria/, 'Alimentação'],
+  [/drogaria|farmacia|droga ?raia|drogasil|pague menos|hospital|clinica|laborat|odonto|dentista|smart ?fit|academia|bluefit|unimed|amil|hapvida/, 'Saúde'],
+  [/ingresso|sympla|eventim|ticket|cinema|cinemark|netflix|spotify|disney|hbomax|\bhbo\b|prime video|globoplay|youtube|steam|playstation|xbox|nintendo|teatro|show\b|parque/, 'Lazer'],
+  [/aluguel|condominio|\benel\b|sabesp|\blight\b|cemig|copel|comgas|naturgy|\bvivo\b|\bclaro\b|\btim\b|oi fibra|net servicos|internet|energia/, 'Moradia'],
+  [/escola|colegio|faculdade|universidade|\bcurso|udemy|alura|coursera|livraria|papelaria/, 'Educação'],
+];
+
+// 2º: categoria que a Pluggy calcula (em inglês) → categorias padrão do app
+const CATEGORY_RULES: [RegExp, string][] = [
+  [/food|grocer|restaurant|eating|bakery|supermarket|delivery/, 'Alimentação'],
+  [/hous|rent|utilit|electric|water|gas bill|internet|telecom|condo/, 'Moradia'],
+  [/transport|gas station|fuel|taxi|ride|parking|toll|public transport|vehicle|auto/, 'Transporte'],
+  [/health|pharma|drugstore|doctor|hospital|dental|wellness|gym|fitness/, 'Saúde'],
+  [/leisure|entertain|travel|airline|hotel|streaming|game|culture|sport|bar|night/, 'Lazer'],
+  [/educat|school|course|university|book/, 'Educação'],
+];
+
+// Sem acento e em minúsculas, para as regras pegarem "CONVENIÊNCIA" e "conveniencia"
+function plain(text: unknown): string {
+  return String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function toCategory(tx: any, type: 'income' | 'expense'): string {
+  if (type === 'income') return 'Entradas'; // dinheiro que entrou não vai para a análise de gastos
+  const desc = plain(tx.description);
+  for (const [re, name] of DESCRIPTION_RULES) if (re.test(desc)) return name;
+  const c = plain(tx.category);
+  for (const [re, name] of CATEGORY_RULES) if (re.test(c)) return name;
+  return 'Outros';
+}
+
+// Só os 4 últimos dígitos do número da conta/cartão
+function maskNumber(n: string | null): string | null {
+  if (!n) return null;
+  const digits = String(n).replace(/\D/g, '');
+  return digits.length >= 4 ? `•••• ${digits.slice(-4)}` : null;
+}
+
+function minutesSince(iso: string | null): number {
+  if (!iso) return Infinity;
+  return (Date.now() - new Date(iso).getTime()) / 60000;
+}
+
+// ---------------------------------------------------------------------
+// Handler
+// ---------------------------------------------------------------------
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json({ error: 'Método não permitido.' }, 405);
+
+  const env = {
+    supabaseUrl: Deno.env.get('SUPABASE_URL'),
+    anonKey: Deno.env.get('SUPABASE_ANON_KEY'),
+    allowedUserId: Deno.env.get('ALLOWED_USER_ID'),
+    clientId: Deno.env.get('PLUGGY_CLIENT_ID'),
+    clientSecret: Deno.env.get('PLUGGY_CLIENT_SECRET'),
+    itemIds: (Deno.env.get('PLUGGY_ITEM_IDS') ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+  };
+
+  // Falta configuração: falha fechada (nunca libera por engano)
+  if (!env.supabaseUrl || !env.anonKey || !env.allowedUserId || !env.clientId || !env.clientSecret || env.itemIds.length === 0) {
+    console.error('Configuração incompleta: confira os secrets da função.');
+    return json({ error: 'Função sem configuração.' }, 500);
+  }
+
+  // 1) Quem está chamando? -------------------------------------------
+  const authHeader = req.headers.get('Authorization') ?? '';
+  const token = authHeader.replace(/^Bearer\s+/i, '');
+  if (!token) return json({ error: 'Faça login.' }, 401);
+
+  // Cliente com o login da pessoa: tudo o que ele grava passa pelo RLS
+  const supabase = createClient(env.supabaseUrl, env.anonKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  // getUser valida o token no servidor do Supabase (não confia só no conteúdo do token)
+  const { data: userData, error: userError } = await supabase.auth.getUser(token);
+  if (userError || !userData?.user) return json({ error: 'Login inválido ou expirado.' }, 401);
+
+  const user = userData.user;
+  if (user.id !== env.allowedUserId) {
+    console.warn('Acesso negado para outro usuário.');
+    return json({ error: 'Acesso negado.' }, 403);
+  }
+
+  // 2) Pluggy --------------------------------------------------------
+  try {
+    const apiKey = await pluggyAuth(env.clientId, env.clientSecret);
+    const lastDays = new Date(Date.now() - DAYS_BACK * 86400000).toISOString().slice(0, 10);
+    const dateFrom = lastDays > IMPORT_FROM ? lastDays : IMPORT_FROM; // a mais recente das duas
+
+    const items: any[] = [];
+    const accounts: any[] = [];
+    const rows: any[] = [];
+    let skippedBillPayments = 0;
+    let duplicateAccountsSkipped = 0;
+
+    // A mesma conta pode estar conectada mais de uma vez na Pluggy (duas
+    // conexões do mesmo banco). Cada conexão dá IDs diferentes para as mesmas
+    // transações, então ler as duas duplicaria tudo. Por isso cada conta
+    // (tipo + número) é lida uma vez só: vale a primeira conexão da lista
+    // PLUGGY_ITEM_IDS. A ordem é fixa de propósito: se mudasse, os IDs
+    // mudariam e as transações voltariam a duplicar.
+    const seenAccounts = new Set<string>();
+    let bankBalance: number | null = null; // soma das contas correntes/poupança (sem cartão)
+    const accountKey = (acc: any) => {
+      const digits = String(acc.number ?? '').replace(/\D/g, '');
+      return `${acc.type}|${acc.subtype}|${digits || acc.name}`;
+    };
+
+    for (const itemId of env.itemIds) {
+      try {
+        const item = await pluggyGet(apiKey, `/items/${itemId}`);
+
+        // Pede dados novos ao banco se a última coleta estiver velha e não houver uma em andamento
+        let refreshRequested = false;
+        if (item.status !== 'UPDATING' && minutesSince(item.lastUpdatedAt) > REFRESH_AFTER_MIN) {
+          refreshRequested = await pluggyRefreshItem(apiKey, itemId);
+        }
+
+        items.push({
+          id: itemId,
+          status: refreshRequested ? 'UPDATING' : item.status,
+          executionStatus: item.executionStatus,
+          lastUpdatedAt: item.lastUpdatedAt,
+          refreshRequested,
+          error: item.error?.message ?? null,
+        });
+
+        const itemAccounts = await listAccounts(apiKey, itemId);
+        for (const acc of itemAccounts) {
+          const key = accountKey(acc);
+          if (seenAccounts.has(key)) {
+            duplicateAccountsSkipped += 1;
+            continue;
+          }
+          seenAccounts.add(key);
+          if (acc.type === 'BANK' && typeof acc.balance === 'number') {
+            bankBalance = (bankBalance ?? 0) + acc.balance;
+          }
+
+          accounts.push({
+            id: acc.id,
+            itemId,
+            name: acc.marketingName || acc.name,
+            type: acc.type, // BANK | CREDIT
+            subtype: acc.subtype,
+            number: maskNumber(acc.number),
+            balance: acc.balance,
+            currencyCode: acc.currencyCode,
+            creditLimit: acc.creditData?.creditLimit ?? null,
+            availableCreditLimit: acc.creditData?.availableCreditLimit ?? null,
+          });
+
+          const txs = await listTransactions(apiKey, acc.id, dateFrom);
+          for (const tx of txs) {
+            if (typeof tx.amount !== 'number' || tx.amount === 0) continue;
+            // A Pluggy filtra em UTC; aqui confere no horário de Brasília
+            // (evita entrar uma compra da noite de 30/11)
+            if (toLocalDate(tx.date) < IMPORT_FROM) continue;
+            if (isCardBillPayment(tx, acc.type)) {
+              skippedBillPayments += 1;
+              continue;
+            }
+            const type = toType(tx, acc.type);
+            rows.push({
+              user_id: user.id,
+              source: 'pluggy',
+              external_id: tx.id,
+              description: String(tx.description ?? 'Sem descrição').slice(0, 200),
+              amount: Math.abs(tx.amount),
+              type,
+              date: toLocalDate(tx.date),
+              status: tx.status === 'PENDING' ? 'PENDING' : 'POSTED',
+              account_name: acc.marketingName || acc.name,
+              category: toCategory(tx, type), // ver abaixo quando ela é gravada
+            });
+          }
+        }
+      } catch (err) {
+        // Uma conexão com problema não derruba a outra
+        console.error(`Erro na conexão ${itemId.slice(0, 8)}…:`, (err as Error).message);
+        items.push({ id: itemId, status: 'ERROR', error: 'Não foi possível ler esta conexão.' });
+      }
+    }
+
+    // 3) Gravar sem duplicar -----------------------------------------
+    // Descobre quais já existem e com qual categoria estão.
+    // Se a mesma transação vier duas vezes na resposta, fica só uma
+    const unique = [...new Map(rows.map((r) => [r.external_id, r])).values()];
+
+    const existing = new Map<string, string | null>(); // external_id → categoria atual
+    const ids = unique.map((r) => r.external_id);
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error } = await supabase
+        .from('transactions')
+        .select('external_id, category')
+        .eq('source', 'pluggy')
+        .in('external_id', ids.slice(i, i + 200));
+      if (error) throw error;
+      data?.forEach((r) => existing.set(r.external_id, r.category));
+    }
+
+    const toInsert = unique.filter((r) => !existing.has(r.external_id));
+    const known = unique.filter((r) => existing.has(r.external_id));
+
+    // Nas que já existem, a categoria só muda se estiver em "Outros" (ou vazia)
+    // e agora der para identificar. Se você escolheu outra, ela fica.
+    const isUnset = (c: string | null | undefined) => !c || c === 'Outros';
+    const recategorize = known.filter((r) => isUnset(existing.get(r.external_id)) && !isUnset(r.category));
+    // As demais: atualiza só o que vem do banco, sem mandar a categoria.
+    // (Ficam num envio separado: num mesmo envio, quem não manda a coluna teria ela apagada.)
+    const keepCategory = known
+      .filter((r) => !recategorize.includes(r))
+      .map(({ category: _category, ...rest }) => rest);
+
+    // upsert com a regra (user_id, external_id): mesmo se rodar duas vezes ao
+    // mesmo tempo, a mesma transação nunca entra duplicada.
+    for (let i = 0; i < toInsert.length; i += 500) {
+      const { error } = await supabase
+        .from('transactions')
+        .upsert(toInsert.slice(i, i + 500), { onConflict: 'user_id,external_id', ignoreDuplicates: true });
+      if (error) throw error;
+    }
+    for (const batch of [recategorize, keepCategory]) {
+      for (let i = 0; i < batch.length; i += 500) {
+        const { error } = await supabase
+          .from('transactions')
+          .upsert(batch.slice(i, i + 500), { onConflict: 'user_id,external_id' });
+        if (error) throw error;
+      }
+    }
+
+    // 4) Saldo: o do banco passa a ser o saldo do app (o horário vem do banco de dados)
+    if (bankBalance !== null) {
+      const { error } = await supabase
+        .from('balances')
+        .upsert({ user_id: user.id, amount: Math.round(bankBalance * 100) / 100 }, { onConflict: 'user_id' });
+      if (error) throw error;
+    }
+
+    return json({
+      syncedAt: new Date().toISOString(),
+      items,
+      accounts,
+      transactions: {
+        inserted: toInsert.length,
+        updated: known.length,
+        recategorized: recategorize.length,
+        skippedBillPayments,
+      },
+      duplicateAccountsSkipped,
+      bankBalance,
+    });
+  } catch (err) {
+    console.error('Erro ao sincronizar:', (err as Error).message);
+    return json({ error: 'Não foi possível atualizar agora. Tente de novo em alguns minutos.' }, 502);
+  }
+});

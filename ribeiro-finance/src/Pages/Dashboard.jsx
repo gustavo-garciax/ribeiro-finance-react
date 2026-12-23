@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
-import { MdAdd, MdDeleteOutline, MdEdit, MdVisibility, MdVisibilityOff } from 'react-icons/md';
+import { MdAdd, MdDeleteOutline, MdEdit, MdRefresh, MdVisibility, MdVisibilityOff } from 'react-icons/md';
 import { useFinance } from '../contexts/useFinance';
 import { useTheme } from '../contexts/useTheme';
 import { CHART_COLORS } from '../utils/chartColors';
@@ -13,7 +13,9 @@ import './Dashboard.css';
 const now = new Date();
 const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 const monthTitle = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(now);
-const dayMonth = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
+const dayMonthTime = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+});
 
 // Lembra se o saldo estava oculto, para continuar assim na próxima visita
 const HIDE_KEY = 'ribeirofinance:ocultar-saldo';
@@ -25,12 +27,8 @@ function readHidden() {
   }
 }
 
-// Saldo: mostra o valor, explica a conta e deixa somar ou corrigir
-function BalanceFigure({ info, onSave }) {
-  const [mode, setMode] = useState(null); // 'add' | 'set' | null
-  const [value, setValue] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+// Saldo: o da conta no Bradesco, lido pela última atualização. Não é editável.
+function BalanceFigure({ balance }) {
   const [hidden, setHidden] = useState(readHidden);
 
   const toggleHidden = () => {
@@ -45,125 +43,147 @@ function BalanceFigure({ info, onSave }) {
     });
   };
 
-  const open = (nextMode) => {
-    setMode(nextMode);
-    setError('');
-    setValue(nextMode === 'set' && info ? info.current.toFixed(2) : '');
-  };
-
-  const amount = parseFloat(value);
-  const isValid = value !== '' && !isNaN(amount) && (mode === 'set' ? amount >= 0 : amount > 0);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!isValid) return;
-    setSaving(true);
-    setError('');
-    try {
-      const next = mode === 'add' ? (info?.current ?? 0) + amount : amount;
-      await onSave(Math.round(next * 100) / 100);
-      setMode(null);
-    } catch (err) {
-      console.error('Erro ao salvar saldo:', err);
-      setError('Não foi possível salvar o saldo. Confira sua conexão e tente de novo.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  let calc = null;
-  if (info) {
-    const since = dayMonth.format(new Date(info.setAt));
-    const moves = [];
-    if (info.received > 0) moves.push(`entraram ${formatCurrency(info.received)}`);
-    if (info.spent > 0) moves.push(`saíram ${formatCurrency(info.spent)} em gastos`);
-    calc = moves.length > 0
-      ? `Você tinha ${formatCurrency(info.base)} em ${since}. Desde então, ${moves.join(' e ')}.`
-      : `Atualizado em ${since}. Os próximos gastos saem daqui.`;
+  if (!balance) {
+    return (
+      <div className="dash-figure">
+        <p className="dash-total dash-total--empty">R$ —</p>
+        <p className="dash-sub">Clique em Atualizar para trazer o saldo do Bradesco.</p>
+      </div>
+    );
   }
 
   return (
     <div className="dash-figure">
-      {info ? (
-        <div className="dash-balance-row">
-          <p
-            className={`dash-total ${hidden ? 'dash-total--hidden' : info.current < 0 ? 'money-out' : 'money-in'}`}
-            aria-live="polite"
-          >
-            {hidden ? (
-              <>
-                <span aria-hidden="true">R$ ••••••</span>
-                <span className="sr-only">Saldo oculto</span>
-              </>
-            ) : (
-              formatCurrency(info.current)
-            )}
-          </p>
-          <button
-            type="button"
-            className="balance-eye"
-            onClick={toggleHidden}
-            aria-pressed={hidden}
-            aria-label={hidden ? 'Mostrar saldo' : 'Ocultar saldo'}
-            title={hidden ? 'Mostrar saldo' : 'Ocultar saldo'}
-          >
-            {hidden ? <MdVisibilityOff /> : <MdVisibility />}
-          </button>
-        </div>
-      ) : (
-        <p className="dash-total dash-total--empty">R$ —</p>
-      )}
-      <p className="dash-sub">{info ? 'disponível agora' : 'Quanto dinheiro você tem hoje?'}</p>
-      {calc && !hidden && <p className="dash-calc">{calc}</p>}
-
-      {mode ? (
-        <form className="balance-form" onSubmit={handleSubmit}>
-          <label className="field-label" htmlFor="balance-amount">
-            {mode === 'add' ? 'Quanto entrou?' : 'Quanto você tem agora?'}
-          </label>
-          <div className="balance-form-row">
-            <div className="balance-input">
-              <span aria-hidden="true">R$</span>
-              <input
-                id="balance-amount"
-                type="number"
-                inputMode="decimal"
-                min={mode === 'add' ? '0.01' : '0'}
-                step="0.01"
-                placeholder="0,00"
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                autoFocus
-              />
-            </div>
-            <button type="submit" className="btn btn-primary" disabled={!isValid || saving}>
-              {saving ? 'Salvando…' : mode === 'add' ? 'Somar ao saldo' : 'Salvar saldo'}
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={() => setMode(null)} disabled={saving}>
-              Cancelar
-            </button>
-          </div>
-          {error && <p className="balance-error" role="alert">{error}</p>}
-        </form>
-      ) : (
-        <div className="balance-actions">
-          {info ? (
+      <div className="dash-balance-row">
+        <p
+          className={`dash-total ${hidden ? 'dash-total--hidden' : balance.amount < 0 ? 'money-out' : 'money-in'}`}
+          aria-live="polite"
+        >
+          {hidden ? (
             <>
-              <button type="button" className="balance-action" onClick={() => open('add')}>
-                <MdAdd /> Adicionar dinheiro
-              </button>
-              <button type="button" className="balance-action" onClick={() => open('set')}>
-                <MdEdit /> Corrigir saldo
-              </button>
+              <span aria-hidden="true">R$ ••••••</span>
+              <span className="sr-only">Saldo oculto</span>
             </>
           ) : (
-            <button type="button" className="balance-action" onClick={() => open('set')}>
-              <MdEdit /> Informar saldo
-            </button>
+            formatCurrency(balance.amount)
+          )}
+        </p>
+        <button
+          type="button"
+          className="balance-eye"
+          onClick={toggleHidden}
+          aria-pressed={hidden}
+          aria-label={hidden ? 'Mostrar saldo' : 'Ocultar saldo'}
+          title={hidden ? 'Mostrar saldo' : 'Ocultar saldo'}
+        >
+          {hidden ? <MdVisibilityOff /> : <MdVisibility />}
+        </button>
+      </div>
+      <p className="dash-sub">saldo no Bradesco</p>
+      <p className="dash-calc">Atualizado em {dayMonthTime.format(new Date(balance.setAt))}</p>
+    </div>
+  );
+}
+
+// Contas do Bradesco (via Pluggy): saldo de cada conta e situação da coleta
+function BankPanel({ bank, error }) {
+  if (!bank && !error) return null;
+
+  const items = bank?.items ?? [];
+  // O saldo da conta corrente já aparece lá em cima; aqui ficam só os cartões
+  const accounts = (bank?.accounts ?? []).filter((a) => a.type === 'CREDIT');
+  const summary = bank?.transactions;
+  const updating = items.some((i) => i.status === 'UPDATING');
+  const failed = items.filter((i) => i.status === 'ERROR' || i.error);
+  const lastCollected = items
+    .map((i) => i.lastUpdatedAt)
+    .filter(Boolean)
+    .sort()
+    .pop();
+
+  return (
+    <section className="panel bank-panel" aria-labelledby="bank-title">
+      <div className="dash-split-head">
+        <h2 id="bank-title" className="panel-title">Bradesco</h2>
+        {bank && (
+          <p className="panel-note">
+            {lastCollected
+              ? `Dados coletados do banco em ${dayMonthTime.format(new Date(lastCollected))}`
+              : 'O banco ainda não enviou dados'}
+          </p>
+        )}
+      </div>
+
+      {error && <p className="bank-error" role="alert">{error}</p>}
+
+      {accounts.length > 0 && (
+        <ul className="bank-accounts">
+          {accounts.map((a) => (
+            <li key={a.id} className="bank-account">
+              <span className="bank-account-name">
+                {a.name}
+                <span className="bank-account-meta">
+                  {a.type === 'CREDIT' ? 'Cartão de crédito' : 'Conta'}
+                  {a.number ? ` · ${a.number}` : ''}
+                </span>
+              </span>
+              <span className="bank-account-value">
+                {a.type === 'CREDIT' ? (
+                  <>
+                    <span className="money-out">{formatCurrency(a.balance ?? 0)}</span>
+                    <span className="bank-account-meta">
+                      fatura atual
+                      {a.availableCreditLimit != null
+                        ? ` · ${formatCurrency(a.availableCreditLimit)} de limite livre`
+                        : ''}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className={(a.balance ?? 0) < 0 ? 'money-out' : 'money-in'}>
+                      {formatCurrency(a.balance ?? 0)}
+                    </span>
+                    <span className="bank-account-meta">saldo no banco</span>
+                  </>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {bank && (
+        <div className="bank-status" aria-live="polite">
+          {summary && (
+            <p>
+              {summary.inserted === 0
+                ? 'Nenhuma transação nova.'
+                : `${summary.inserted} ${summary.inserted === 1 ? 'transação nova' : 'transações novas'}.`}
+              {summary.updated > 0 && ` ${summary.updated} já existiam e foram conferidas.`}
+              {summary.recategorized > 0 &&
+                ` ${summary.recategorized} ${summary.recategorized === 1 ? 'ganhou categoria' : 'ganharam categoria'}.`}
+              {summary.skippedBillPayments > 0 &&
+                ` ${summary.skippedBillPayments} ${summary.skippedBillPayments === 1 ? 'pagamento' : 'pagamentos'} de fatura ignorados para não contar em dobro.`}
+            </p>
+          )}
+          {bank.duplicateAccountsSkipped > 0 && (
+            <p>
+              {bank.duplicateAccountsSkipped === 1
+                ? 'Uma conta aparece em duas conexões e foi lida só uma vez.'
+                : `${bank.duplicateAccountsSkipped} contas aparecem em mais de uma conexão e foram lidas só uma vez.`}
+            </p>
+          )}
+          {updating && (
+            <p>O Bradesco está enviando dados novos. Clique em Atualizar de novo em alguns minutos.</p>
+          )}
+          {failed.length > 0 && (
+            <p className="bank-error">
+              {failed.length === 1 ? 'Uma conexão' : `${failed.length} conexões`} com problema. Se continuar, pode ser preciso reconectar o banco na Pluggy.
+            </p>
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -181,25 +201,41 @@ export default function Dashboard() {
   const {
     transactions,
     getTotalExpenses,
+    getMonthSummary,
     getUniqueCategories,
     getTransactionCount,
     getCategoryTotals,
     getMonthlyTotals,
     getCategoryColor,
     removeTransaction,
-    getCurrentBalance,
-    setBalance,
+    balance,
+    bank,
+    syncBank,
   } = useFinance();
   const { theme } = useTheme();
   const chart = CHART_COLORS[theme];
 
-  const [showAll, setShowAll] = useState(false);
   const [confirmingId, setConfirmingId] = useState(null); // lançamento pedindo confirmação
   const [deletingId, setDeletingId] = useState(null);     // lançamento sendo apagado agora
   const [deleteError, setDeleteError] = useState('');
+  const [syncing, setSyncing] = useState(false);
+  const [syncError, setSyncError] = useState('');
+
+  const handleSync = async () => {
+    setSyncing(true);
+    setSyncError('');
+    try {
+      await syncBank();
+    } catch (err) {
+      console.error('Erro ao atualizar dados do banco:', err);
+      setSyncError(err.message);
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const totalExpenses = getTotalExpenses();
-  const balanceInfo = getCurrentBalance();
+  const month = getMonthSummary();
   const uniqueCategories = getUniqueCategories();
   const transactionCount = getTransactionCount();
   const categoryTotals = getCategoryTotals();
@@ -210,8 +246,8 @@ export default function Dashboard() {
     return [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
   }, [transactions]);
 
-  // Por padrão mostra só os 5 últimos; "Ver todos" mostra a lista inteira
-  const recentTransactions = showAll ? sortedTransactions : sortedTransactions.slice(0, 5);
+  // Aqui fica só uma prévia com os 5 últimos; a lista completa está em /lancamentos
+  const recentTransactions = sortedTransactions.slice(0, 5);
 
   const handleDelete = async (id) => {
     setDeletingId(id);
@@ -257,7 +293,7 @@ export default function Dashboard() {
         <div className="dash-hero-main">
           <h1 className="dash-month">{monthTitle}</h1>
           <div className="dash-figures">
-            <BalanceFigure info={balanceInfo} onSave={setBalance} />
+            <BalanceFigure balance={balance} />
 
             <div className="dash-figure dash-figure--spent">
               <p className={`dash-total ${totalExpenses > 0 ? 'money-out' : ''}`}>{formatCurrency(totalExpenses)}</p>
@@ -269,10 +305,50 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
-        <Link to="/adicionar" className="btn btn-primary dash-cta">
-          <MdAdd /> Adicionar gasto
-        </Link>
+        <div className="dash-actions">
+          <button
+            type="button"
+            className="btn btn-ghost dash-cta"
+            onClick={handleSync}
+            disabled={syncing}
+            aria-busy={syncing}
+            title="Buscar contas, saldos e transações do Bradesco"
+          >
+            <MdRefresh className={syncing ? 'spin' : undefined} />
+            {syncing ? 'Atualizando…' : 'Atualizar'}
+          </button>
+          <Link to="/adicionar" className="btn btn-primary dash-cta">
+            <MdAdd /> Adicionar gasto
+          </Link>
+        </div>
       </header>
+
+      {/* Resumo do mês: entrou − saiu = sobrou */}
+      <section className="panel month-summary" aria-labelledby="month-summary-title">
+        <h2 id="month-summary-title" className="panel-title">Resumo de {monthTitle}</h2>
+        {month.count > 0 ? (
+          <dl className="month-summary-grid">
+            <div>
+              <dt>Entrou</dt>
+              <dd className="money-in">{formatCurrency(month.income)}</dd>
+            </div>
+            <div>
+              <dt>Saiu</dt>
+              <dd className="money-out">{formatCurrency(month.expenses)}</dd>
+            </div>
+            <div className="month-summary-left">
+              <dt>{month.left >= 0 ? 'Sobrou' : 'Faltou'}</dt>
+              <dd className={month.left >= 0 ? 'money-in' : 'money-out'}>
+                {formatCurrency(Math.abs(month.left))}
+              </dd>
+            </div>
+          </dl>
+        ) : (
+          <div className="empty">Nenhuma transação neste mês. Clique em Atualizar para trazer as do banco.</div>
+        )}
+      </section>
+
+      <BankPanel bank={bank} error={syncError} />
 
       {/* Para onde foi o dinheiro */}
       <section className="panel dash-split" aria-labelledby="split-title">
@@ -371,10 +447,12 @@ export default function Dashboard() {
                     <span className="ledger-cat">
                       <span className="split-dot" style={{ background: getCategoryColor(t.category) }} />
                       {t.category}
+                      {t.source === 'pluggy' && <span className="ledger-tag">Bradesco</span>}
+                      {t.status === 'PENDING' && <span className="ledger-tag ledger-tag--pending">pendente</span>}
                     </span>
                   </span>
-                  <span className="ledger-amount money-out">
-                    −{formatCurrency(Math.abs(t.amount))}
+                  <span className={`ledger-amount ${t.type === 'income' ? 'money-in' : 'money-out'}`}>
+                    {t.type === 'income' ? '+' : '−'}{formatCurrency(Math.abs(t.amount))}
                   </span>
                   {confirmingId === t.id ? (
                     <span className="ledger-confirm">
@@ -432,14 +510,10 @@ export default function Dashboard() {
             <p className="ledger-error" role="alert">{deleteError}</p>
           )}
 
-          {transactions.length > 5 && (
-            <button
-              type="button"
-              className="btn btn-ghost ledger-toggle"
-              onClick={() => setShowAll(!showAll)}
-            >
-              {showAll ? 'Mostrar só os 5 últimos' : `Ver todos os ${transactions.length} lançamentos`}
-            </button>
+          {transactions.length > 0 && (
+            <Link to="/lancamentos" className="btn btn-ghost ledger-toggle">
+              Ver todos os {transactions.length} lançamentos
+            </Link>
           )}
         </section>
       </div>

@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/useAuth'
 import { formatCurrency } from '../utils/formatters'
 import {
   MdOutlineSpaceDashboard,
+  MdOutlineReceiptLong,
   MdAdd,
   MdOutlineInsights,
   MdOutlineFlag,
@@ -20,6 +21,7 @@ import './Sidebar.css'
 
 const navItems = [
   { path: '/', icon: <MdOutlineSpaceDashboard />, label: 'Visão geral' },
+  { path: '/lancamentos', icon: <MdOutlineReceiptLong />, label: 'Lançamentos' },
   { path: '/adicionar', icon: <MdAdd />, label: 'Adicionar gasto' },
   { path: '/analises', icon: <MdOutlineInsights />, label: 'Análises' },
   { path: '/metas', icon: <MdOutlineFlag />, label: 'Metas' },
