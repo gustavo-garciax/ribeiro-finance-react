@@ -30,7 +30,7 @@ Dashboard de finanças pessoais: quanto você tem, quanto entrou, quanto saiu e 
 | `/parcelas` | Parcelas | Compras parceladas |
 | `/configuracoes` | Configurações | Categorias |
 
-Sem login, qualquer rota leva para `/login`. Depois de entrar, você volta para a página que tentou abrir.
+Sem login, qualquer rota leva para `/login`. Depois de entrar, o app abre na Visão geral. Ele também volta para ela quando você o abre pelo endereço ou retorna depois de 30 minutos ou mais fora, sem nada preenchido pela metade. Recarregar mantém a página atual.
 
 ### Login
 

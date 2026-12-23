@@ -1,6 +1,8 @@
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router-dom'
 import { useAuth } from './contexts/useAuth'
 import { FinanceProvider } from './contexts/FinanceContext'
+import { aoVoltarDepoisDeUmTempo } from './utils/abertura'
 import Sidebar from './Components/Sidebar'
 import Assistente from './Components/Assistente'
 import Dashboard from './Pages/Dashboard'
@@ -20,10 +22,12 @@ function AuthLoading() {
 // Só deixa passar quem está logado; os outros vão para /login
 function RequireAuth() {
   const { user, loading } = useAuth()
-  const location = useLocation()
+  const navigate = useNavigate()
+
+  useEffect(() => aoVoltarDepoisDeUmTempo(() => navigate('/')), [navigate])
 
   if (loading) return <AuthLoading />
-  if (!user) return <Navigate to="/login" replace state={{ from: location }} />
+  if (!user) return <Navigate to="/login" replace />
 
   // key: se outra pessoa entrar, os dados do usuário anterior são descartados
   return (
@@ -37,16 +41,12 @@ function RequireAuth() {
   )
 }
 
-// Quem já está logado não precisa ver a tela de login
+// Quem já está logado não precisa ver a tela de login: vai para a Visão geral
 function PublicOnly({ children }) {
   const { user, loading } = useAuth()
-  const location = useLocation()
 
   if (loading) return <AuthLoading />
-  if (user) {
-    const destino = location.state?.from?.pathname || '/'
-    return <Navigate to={destino} replace />
-  }
+  if (user) return <Navigate to="/" replace />
   return children
 }
 
