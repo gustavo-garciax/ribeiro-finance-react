@@ -101,12 +101,14 @@ export function FinanceProvider({ children }) {
         setBalanceState(normalizeBalance(balanceResult.value));
       } else {
         console.error('Erro ao carregar saldo:', balanceResult.reason);
+        setError(balanceResult.reason);
       }
 
       if (plansResult.status === 'fulfilled') {
         setInstallmentPlans(plansResult.value.map(normalizePlan));
       } else {
         console.error('Erro ao carregar parcelas:', plansResult.reason);
+        setError(plansResult.reason);
       }
 
       if (syncResult.status === 'fulfilled') {

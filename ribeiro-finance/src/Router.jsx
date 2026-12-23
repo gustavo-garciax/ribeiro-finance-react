@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'rea
 import { useAuth } from './contexts/useAuth'
 import { FinanceProvider } from './contexts/FinanceContext'
 import Sidebar from './Components/Sidebar'
+import { AssistenteFlutuante } from './Components/Assistente'
 import Dashboard from './Pages/Dashboard'
 import AdicionarGasto from './Pages/AdicionarGasto'
 import Analises from './Pages/Analises'
@@ -31,6 +32,7 @@ function RequireAuth() {
       <div className="main-content">
         <Outlet />
       </div>
+      <AssistenteFlutuante />
     </FinanceProvider>
   )
 }

@@ -6,8 +6,10 @@ import {
 import { MdAdd, MdDeleteOutline, MdEdit, MdRefresh, MdVisibility, MdVisibilityOff } from 'react-icons/md';
 import { useFinance } from '../contexts/useFinance';
 import { useTheme } from '../contexts/useTheme';
+import { AssistentePainel } from '../Components/Assistente';
 import { CHART_COLORS } from '../utils/chartColors';
 import { formatCurrency, formatDate, getMonthName } from '../utils/formatters';
+import { useSaldoOculto } from '../utils/saldoOculto';
 import './Dashboard.css';
 
 const now = new Date();
@@ -17,31 +19,9 @@ const dayMonthTime = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
 });
 
-// Lembra se o saldo estava oculto, para continuar assim na próxima visita
-const HIDE_KEY = 'ribeirofinance:ocultar-saldo';
-function readHidden() {
-  try {
-    return window.localStorage.getItem(HIDE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
 // Saldo: o da conta no Bradesco, lido pela última atualização. Não é editável.
 function BalanceFigure({ balance }) {
-  const [hidden, setHidden] = useState(readHidden);
-
-  const toggleHidden = () => {
-    setHidden((h) => {
-      const next = !h;
-      try {
-        window.localStorage.setItem(HIDE_KEY, next ? '1' : '0');
-      } catch {
-        // sem localStorage (modo privado): só não lembra na próxima visita
-      }
-      return next;
-    });
-  };
+  const [hidden, toggleHidden] = useSaldoOculto();
 
   if (!balance) {
     return (
@@ -408,6 +388,8 @@ export default function Dashboard() {
           </Link>
         </div>
       </header>
+
+      <AssistentePainel />
 
       {/* Resumo do mês: entrou − saiu = sobrou */}
       <section className="panel month-summary" aria-labelledby="month-summary-title">

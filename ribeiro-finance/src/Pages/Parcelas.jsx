@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { MdCheck, MdDeleteOutline } from 'react-icons/md';
 import { useFinance } from '../contexts/useFinance';
 import { formatCurrency } from '../utils/formatters';
+import { buildRows, splitAmount } from '../utils/parcelas';
 import './Parcelas.css';
 
 const fullDate = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -9,40 +10,6 @@ const fullDate = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-di
 function todayISO() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-// Divide o total em n parcelas iguais; os centavos que sobram vão para a última
-function splitAmount(total, n) {
-  const cents = Math.round(total * 100);
-  const base = Math.floor(cents / n);
-  const last = cents - base * (n - 1);
-  return Array.from({ length: n }, (_, i) => (i === n - 1 ? last : base) / 100);
-}
-
-// Mesmo dia nos meses seguintes. Dia 31 vira o último dia em meses mais curtos.
-function addMonths(iso, k) {
-  const [y, m, d] = iso.split('-').map(Number);
-  const first = new Date(y, m - 1 + k, 1);
-  const daysInMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-  return new Date(first.getFullYear(), first.getMonth(), Math.min(d, daysInMonth));
-}
-
-// Monta as linhas da tabela de um parcelamento
-function buildRows(plan) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const amounts = splitAmount(plan.totalAmount, plan.installments);
-  return amounts.map((amount, i) => {
-    const due = addMonths(plan.firstDue, i);
-    const paid = i < plan.paidCount;
-    const current = i === plan.paidCount;
-    const overdue = !paid && due < today;
-    let status = 'Pendente';
-    if (paid) status = 'Paga';
-    else if (overdue) status = 'Atrasada';
-    else if (current) status = 'Atual';
-    return { n: i + 1, due, amount, paid, current, overdue, status };
-  });
 }
 
 function PlanTable({ plan, onSetPaid, onRemove }) {

@@ -1,0 +1,312 @@
+/* ==========================================
+   ASSISTENTE FINANCEIRO
+   Painel na Visão geral e botão nas outras páginas.
+   ========================================== */
+
+.assist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.assist-head .panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 0;
+}
+
+.assist-head .panel-title svg {
+  font-size: 24px;
+  color: var(--verde);
+}
+
+.assist-source,
+.assist-note {
+  font-size: var(--t-sm);
+  color: var(--tinta-3);
+}
+
+.assist-note {
+  margin-top: 12px;
+}
+
+.assist-note--error {
+  font-weight: 600;
+  color: var(--vermelho);
+}
+
+/* Dicas */
+.assist-tips {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.assist-tip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 16px;
+  border-radius: var(--raio);
+  background: var(--papel);
+  overflow-wrap: anywhere;
+}
+
+.assist-tip--urgente {
+  background: var(--vermelho-claro);
+}
+
+.assist-tip--boa {
+  background: var(--verde-claro);
+}
+
+.assist-level {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: var(--tinta-2);
+}
+
+.assist-tip--urgente .assist-level,
+.assist-tip--atencao .assist-level {
+  color: var(--vermelho);
+}
+
+/* No tema claro, o vermelho mais escuro dá contraste sobre os fundos coloridos */
+:root:not([data-theme='dark']) .assist-tip--urgente .assist-level,
+:root:not([data-theme='dark']) .assist-tip--atencao .assist-level {
+  color: var(--perigo-hover);
+}
+
+.assist-tip--boa .assist-level {
+  color: var(--verde);
+}
+
+.assist-tip-title {
+  margin-top: 2px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.assist-tip-text {
+  margin: 4px 0 8px;
+  font-size: var(--t-sm);
+  color: var(--tinta-2);
+}
+
+.assist-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  padding: 4px 0;
+  font-size: var(--t-sm);
+  font-weight: 700;
+  color: var(--tinta);
+  text-underline-offset: 3px;
+}
+
+.assist-link:hover {
+  color: var(--verde);
+}
+
+.assist-more {
+  margin-top: 8px;
+  padding: 8px 0;
+  border: none;
+  background: none;
+  font-size: var(--t-sm);
+  font-weight: 700;
+  color: var(--verde);
+  cursor: pointer;
+}
+
+.assist-more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Perguntas prontas */
+.assist-ask {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--pauta);
+}
+
+.assist-ask-title {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--tinta-2);
+}
+
+.assist-questions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.assist-question {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--pauta-forte);
+  border-radius: 999px;
+  background: var(--folha);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  text-align: left;
+  color: var(--tinta);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.assist-question:hover {
+  border-color: var(--verde);
+}
+
+.assist-question.is-on {
+  border-color: var(--verde);
+  background: var(--verde-claro);
+}
+
+.assist-answer {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: var(--raio);
+  background: var(--papel);
+  overflow-wrap: anywhere;
+}
+
+.assist-answer-title {
+  font-size: var(--t-lg);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.assist-answer ul {
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: var(--t-sm);
+  color: var(--tinta-2);
+}
+
+.assist-habit {
+  max-width: 75ch;
+  margin-top: 16px;
+  font-size: var(--t-sm);
+  color: var(--tinta-2);
+}
+
+.assist-habit strong {
+  margin-right: 4px;
+  color: var(--tinta);
+}
+
+/* Botão e janela nas outras páginas (abaixo do modal de Metas e da calculadora) */
+.assist-button {
+  position: fixed;
+  z-index: 90;
+  right: 24px;
+  bottom: 24px;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--primaria);
+  color: #ffffff;
+  font-size: 28px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(var(--sombra-rgb), 0.3);
+  transition: background-color 0.15s ease;
+}
+
+.assist-button:hover {
+  background: var(--primaria-hover);
+}
+
+.assist-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #be123c;
+  color: #ffffff;
+  font-size: var(--t-xs);
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+}
+
+.assist-window {
+  position: fixed;
+  z-index: 90;
+  right: 24px;
+  bottom: 92px;
+  width: min(400px, calc(100vw - 36px));
+  max-height: min(640px, calc(100vh - 116px));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--pauta);
+  border-radius: 14px;
+  background: var(--folha);
+  box-shadow: 0 24px 60px rgba(var(--sombra-rgb), 0.35);
+  overflow: hidden;
+}
+
+.assist-window .assist-head {
+  padding: 12px 12px 12px 20px;
+  border-bottom: 1px solid var(--pauta);
+}
+
+.assist-window .assist-tips {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.assist-scroll {
+  padding: 4px 20px 20px;
+  overflow-y: auto;
+}
+
+.assist-close {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--tinta-2);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.assist-close:hover {
+  background: var(--papel);
+  color: var(--tinta);
+}
+
+@media (max-width: 600px) {
+  .assist-button {
+    right: 18px;
+    bottom: 18px;
+  }
+
+  .assist-window {
+    right: 18px;
+    bottom: 86px;
+    max-height: calc(100vh - 170px);
+  }
+}
