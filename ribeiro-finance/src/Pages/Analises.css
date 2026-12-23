@@ -65,8 +65,9 @@
   grid-area: track;
   height: 6px;
   border-radius: 3px;
-  background: var(--papel);
+  background: #262b36;
   overflow: hidden;
+  box-shadow: none;
 }
 
 .an-fill {
@@ -90,5 +91,11 @@
 @media (max-width: 600px) {
   .an-chart {
     height: 260px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .an-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

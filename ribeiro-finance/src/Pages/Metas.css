@@ -48,10 +48,10 @@
   flex-shrink: 0;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--papel);
+  background: #1f242e;
   color: var(--tinta-2);
   font-size: var(--t-xs);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .goal-figure {
@@ -63,7 +63,7 @@
 
 .goal-saved {
   font-size: var(--t-xl);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.03em;
 }
 
@@ -75,8 +75,8 @@
 .goal-track {
   height: 10px;
   border-radius: 5px;
-  background: var(--papel);
-  box-shadow: inset 0 0 0 1px var(--pauta);
+  background: #262b36;
+  box-shadow: none;
   overflow: hidden;
 }
 
@@ -84,7 +84,7 @@
   display: block;
   height: 100%;
   border-radius: 5px;
-  background: linear-gradient(90deg, var(--verde-vivo), var(--verde-neon));
+  background: #4a74ff;
   transition: width 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
@@ -173,7 +173,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(var(--sombra-rgb), 0.45);
+  background: rgba(0, 0, 0, 0.65);
   animation: overlay-in 0.15s ease both;
 }
 
@@ -185,6 +185,7 @@
   padding: 28px;
   box-shadow: 0 24px 64px rgba(var(--sombra-rgb), 0.25);
   animation: modal-in 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  border: 1px solid #2b303c;
 }
 
 @keyframes overlay-in {

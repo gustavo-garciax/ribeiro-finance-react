@@ -21,7 +21,7 @@
 }
 
 .add-amount-box:focus-within {
-  border-color: var(--verde-vivo);
+  border-color: var(--destaque);
 }
 
 .add-amount-prefix {
@@ -36,7 +36,7 @@
   border: 0;
   background: transparent;
   font-size: 3rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.1;
   color: var(--tinta);
@@ -79,11 +79,11 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 38px;
+  height: 44px;
   padding: 0 14px;
   border: 1px solid var(--pauta-forte);
   border-radius: 999px;
-  background: var(--folha);
+  background: #0e1116;
   font-size: var(--t-sm);
   font-weight: 500;
   color: var(--tinta-2);
@@ -92,7 +92,7 @@
 }
 
 .add-chip:hover {
-  border-color: var(--verde-vivo);
+  border-color: var(--destaque);
   color: var(--tinta);
 }
 
@@ -116,15 +116,15 @@
 
 .add-chip--on,
 .add-chip--on:hover {
-  border-color: var(--primaria);
-  background: var(--primaria);
-  color: #ffffff;
-  font-weight: 700;
+  border-color: var(--destaque);
+  background: var(--destaque-fundo);
+  color: #ffd584;
+  font-weight: 500;
 }
 
-/* bolinha da categoria com contorno branco sobre o chip verde */
+/* bolinha da categoria com contorno branco sobre o chip escolhido */
 .add-chip--on .add-chip-dot {
-  box-shadow: 0 0 0 2px #ffffff;
+  box-shadow: none;
 }
 
 .add-date {

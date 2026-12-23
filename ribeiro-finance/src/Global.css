@@ -1,50 +1,60 @@
 /* ==========================================
-   RIBEIROFINANCE: paleta esmeralda
-   Verde vivo como cor principal, vermelho forte para gastos.
+   RIBEIROFINANCE: visual escuro
+   Fundo quase preto, cartões com brilho no canto e âmbar como destaque.
    ========================================== */
+
+/* Outfit, servida pelo próprio site (licença em public/fonts/OFL.txt) */
+@font-face {
+  font-family: 'Outfit';
+  src: url('/fonts/outfit.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
 
 :root {
   /* Paleta */
-  --papel: #effaf4;        /* fundo: menta bem claro */
-  --folha: #ffffff;        /* superfícies (cards) */
-  --tinta: #0b2e1f;        /* texto principal: verde quase preto */
-  --sombra-rgb: 11, 46, 31; /* base das sombras e véus com transparência */
-  --tinta-2: #3b5a4a;      /* texto secundário */
-  --tinta-3: #5f7d6d;      /* texto terciário / eixos */
-  --pauta: #d3ecdd;        /* linhas e bordas */
-  --pauta-forte: #a7d7ba;
-  --vermelho: #e11d48;     /* gastos */
-  --vermelho-claro: #ffe0e7;
-  --verde: #047857;        /* texto verde (bom contraste) */
-  --verde-vivo: #10b981;   /* preenchimentos, gráficos, destaques */
-  --verde-neon: #34d399;   /* destaques sobre fundo escuro */
-  --verde-claro: #d1fae5;
+  --papel: #0a0c10;        /* fundo: quase preto */
+  --folha: #14171e;        /* superfícies (cards) */
+  --tinta: #f3f5f9;        /* texto principal */
+  --sombra-rgb: 0, 0, 0; /* base das sombras e véus com transparência */
+  --tinta-2: #c3c9d4;      /* texto secundário */
+  --tinta-3: #aab1be;      /* texto terciário / eixos */
+  --pauta: #232732;        /* linhas e bordas */
+  --pauta-forte: #353b48;
+  --vermelho: #ff8f80;     /* gastos e erros */
+  --vermelho-claro: #35191a;
+  --verde: #5fd6bf;        /* entradas e avisos bons */
+  --verde-claro: #12302c;
+  --destaque: #ffb224;     /* âmbar: item aberto, foco, botão principal */
+  --destaque-claro: #ffc552;
+  --destaque-fundo: #2b2413;
+  --destaque-texto: #1b1200; /* texto sobre o âmbar */
 
   /* Botão principal */
-  --primaria: #059669;
-  --primaria-hover: #047857;
+  --primaria: var(--destaque);
+  --primaria-hover: var(--destaque-claro);
 
   /* Ações destrutivas (fundo vermelho com texto branco) */
-  --perigo: #e11d48;
-  --perigo-hover: #be123c;
+  --perigo: #d02c4a;
+  --perigo-hover: #b3223d;
 
   /* Tooltip dos gráficos */
-  --dica-fundo: #0b2e1f;
-  --dica-texto: #ffffff;
+  --dica-fundo: #262b36;
+  --dica-texto: #f3f5f9;
 
-  color-scheme: light;
+  color-scheme: dark;
 
   /* Barra lateral */
-  --lateral: #064e3b;
-  --lateral-2: #065f46;
-  --lateral-texto: #ecfdf5;
-  --lateral-suave: rgba(236, 253, 245, 0.72);
-  --lateral-linha: rgba(236, 253, 245, 0.14);
+  --lateral: #0a0c10;
+  --lateral-2: #14171e;
+  --lateral-texto: #f3f5f9;
+  --lateral-suave: #bcc3cf;
+  --lateral-linha: #232732;
 
   /* Tipografia */
-  --fonte: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
-  --t-xs: 0.75rem;
-  --t-sm: 0.875rem;
+  --fonte: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  --t-xs: 0.8125rem;
+  --t-sm: 0.9375rem;
   --t-md: 1rem;
   --t-lg: 1.25rem;
   --t-xl: 1.75rem;
@@ -52,53 +62,10 @@
   --t-hero: clamp(3rem, 7vw, 5.5rem);
 
   /* Forma */
-  --raio: 10px;
-  --raio-sm: 6px;
-  --sidebar-w: 240px;
+  --raio: 22px;
+  --raio-sm: 12px;
+  --sidebar-w: 248px;
   --linha: 44px;           /* altura de uma linha da pauta */
-}
-
-/* ==========================================
-   TEMA ESCURO: pinheiro à noite
-   Mesmo verde da marca, com o fundo em verde profundo.
-   A barra lateral continua sendo a faixa mais escura.
-   ========================================== */
-
-[data-theme='dark'] {
-  --papel: #0c1c16;
-  --folha: #132a21;
-  --tinta: #e4f3ea;
-  --sombra-rgb: 0, 0, 0;
-  --tinta-2: #a9c7b6;
-  --tinta-3: #82a291;
-  --pauta: #1f3d31;
-  --pauta-forte: #2e5546;
-  --vermelho: #fb7185;
-  --vermelho-claro: #3a1820;
-  --verde: #34d399;
-  --verde-vivo: #10b981;
-  --verde-neon: #6ee7b7;
-  --verde-claro: #12402f;
-
-  --primaria: #059669;
-  --primaria-hover: #047857;
-
-  --lateral: #06130e;
-  --lateral-2: #0a2219;
-  --lateral-texto: #ecfdf5;
-  --lateral-suave: rgba(236, 253, 245, 0.68);
-  --lateral-linha: rgba(236, 253, 245, 0.1);
-
-  --dica-fundo: #1d3d30;
-  --dica-texto: #ecfdf5;
-
-  color-scheme: dark;
-}
-
-/* Troca de tema suave, sem animar nada no carregamento */
-html.theme-switching,
-html.theme-switching * {
-  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease !important;
 }
 
 * {
@@ -123,6 +90,17 @@ body {
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background: var(--papel);
+  font-weight: 400;
+}
+
+html {
+  background: var(--papel);
+}
+
+b,
+strong {
+  font-weight: 600;
 }
 
 button,
@@ -136,6 +114,7 @@ textarea {
 :focus-visible {
   outline: 2px solid var(--tinta);
   outline-offset: 2px;
+  outline-color: var(--destaque);
 }
 
 ::selection {
@@ -150,11 +129,11 @@ textarea {
 .main-content {
   margin-left: var(--sidebar-w);
   min-height: 100vh;
-  padding: 48px 56px 112px;
+  padding: 36px 40px 112px;
 }
 
 .main-content > * {
-  max-width: 1120px;
+  max-width: 1240px;
 }
 
 /* ==========================================
@@ -163,13 +142,13 @@ textarea {
 
 /* Cabeçalho de página */
 .page-head {
-  margin-bottom: 36px;
+  margin-bottom: 28px;
 }
 
 .page-title {
-  font-size: var(--t-2xl);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.05;
   color: var(--tinta);
 }
@@ -184,24 +163,26 @@ textarea {
 /* Painel: uma folha sobre o papel */
 .panel {
   background: var(--folha);
-  border: 1px solid var(--pauta);
-  border-top: 3px solid var(--verde-vivo);
+  border: 1px solid #20242e;
+  border-top: 1px solid #2b303c;
   border-radius: var(--raio);
-  padding: 28px;
-  box-shadow: 0 1px 2px rgba(var(--sombra-rgb), 0.04), 0 8px 24px rgba(var(--sombra-rgb), 0.05);
+  padding: 24px;
+  box-shadow: none;
+  position: relative;
 }
 
 .panel-title {
   font-size: var(--t-lg);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  margin-bottom: 4px;
+  font-weight: 600;
+  letter-spacing: 0;
+  margin-bottom: 0;
 }
 
 .panel-note {
   font-size: var(--t-sm);
   color: var(--tinta-3);
   margin-bottom: 20px;
+  margin: 2px 0 16px;
 }
 
 /* Botões */
@@ -212,10 +193,10 @@ textarea {
   gap: 8px;
   height: 44px;
   padding: 0 20px;
-  border-radius: var(--raio-sm);
+  border-radius: 14px;
   border: 1px solid transparent;
   font-size: var(--t-sm);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
@@ -227,17 +208,19 @@ textarea {
 
 .btn-primary {
   background: var(--primaria);
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+  color: var(--destaque-texto);
+  box-shadow: none;
 }
 
 .btn-primary:hover:not(:disabled) {
   background: var(--primaria-hover);
+  color: var(--destaque-texto);
+  box-shadow: none;
 }
 
 .btn-primary:disabled {
-  background: var(--pauta-forte);
-  color: var(--folha);
+  background: #2a2f3a;
+  color: #9aa2b0;
   cursor: not-allowed;
 }
 
@@ -248,8 +231,9 @@ textarea {
 }
 
 .btn-ghost:hover:not(:disabled) {
-  border-color: var(--primaria);
-  color: var(--primaria);
+  border-color: #565e6e;
+  color: var(--tinta);
+  background: #1c202a;
 }
 
 .btn-ghost:disabled {
@@ -272,9 +256,9 @@ textarea {
 
 .input {
   width: 100%;
-  height: 46px;
+  height: 48px;
   padding: 0 14px;
-  background: var(--folha);
+  background: #0e1116;
   border: 1px solid var(--pauta-forte);
   border-radius: var(--raio-sm);
   font-size: var(--t-md);
@@ -292,8 +276,8 @@ textarea {
 
 .input:focus {
   outline: none;
-  border-color: var(--verde-vivo);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 3px rgba(255, 178, 36, 0.22);
 }
 
 /* Remove setas do input numérico */
@@ -341,7 +325,7 @@ textarea {
 }
 
 .empty a {
-  color: var(--verde);
+  color: var(--destaque);
   font-weight: 700;
 }
 
@@ -350,13 +334,14 @@ textarea {
   background: var(--dica-fundo);
   color: var(--dica-texto);
   padding: 8px 12px;
-  border-radius: var(--raio-sm);
+  border-radius: 12px;
   font-size: var(--t-sm);
   line-height: 1.35;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
 }
 
 .chart-tooltip-label {
-  color: var(--verde-neon);
+  color: var(--tinta-2);
   font-size: var(--t-xs);
 }
 
@@ -369,7 +354,7 @@ textarea {
    ========================================== */
 @media (max-width: 1100px) {
   .main-content {
-    padding: 40px 32px 112px;
+    padding: 36px 32px 112px;
   }
 }
 
@@ -379,7 +364,7 @@ textarea {
   }
 
   .main-content {
-    padding: 32px 24px 112px;
+    padding: 28px 24px 112px;
   }
 }
 
@@ -390,11 +375,11 @@ textarea {
   }
 
   .main-content {
-    padding: 84px 18px 112px;
+    padding: 76px 16px calc(112px + env(safe-area-inset-bottom, 0px));
   }
 
   .panel {
-    padding: 20px;
+    padding: 18px;
   }
 }
 
@@ -418,4 +403,12 @@ textarea {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Bolinha com a cor da categoria */
+.split-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }

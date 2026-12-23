@@ -28,7 +28,7 @@ Dashboard de finanças pessoais: quanto você tem, quanto entrou, quanto saiu e 
 | `/analises` | Análises | Gastos por categoria e por mês |
 | `/metas` | Metas | Objetivos de economia |
 | `/parcelas` | Parcelas | Compras parceladas |
-| `/configuracoes` | Configurações | Tema e categorias |
+| `/configuracoes` | Configurações | Categorias |
 
 Sem login, qualquer rota leva para `/login`. Depois de entrar, você volta para a página que tentou abrir.
 
@@ -44,15 +44,17 @@ Sem login, qualquer rota leva para `/login`. Depois de entrar, você volta para 
 
 De cima para baixo:
 
-1. **Topo**
-   - **Saldo no Bradesco**, lido pela última atualização (não é editável), com data e hora. O ícone de olho oculta o valor, e a escolha fica salva no navegador.
-   - **Gastos do mês** e a quantidade de lançamentos do mês.
-   - Botões **Atualizar** (busca dados do banco) e **Adicionar gasto**.
-2. **Resumo do mês:** *Entrou − Saiu = Sobrou* (ou *Faltou*).
-3. **Painel Bradesco:** quando o app foi atualizado (pelo botão ou sozinho), quando os dados foram coletados do banco, fatura e limite livre dos cartões, quantas transações entraram e os erros da conexão. Aparece depois que existe alguma informação de atualização.
-4. **Para onde foi o dinheiro:** barra colorida com a fatia de cada categoria, com porcentagem e valor. Considera **todo o período**, não só o mês.
-5. **Evolução mensal:** gráfico de barras do total gasto por mês, com o mês atual em destaque.
-6. **Últimos lançamentos:** os 5 mais recentes, com etiquetas *Bradesco* e *pendente*, botões de editar e apagar (com confirmação) e link para ver todos.
+1. **Topo:** quando o app foi atualizado (pelo botão ou sozinho), de quando são os dados do banco, e os botões **Atualizar** (busca dados do banco) e **Adicionar gasto**.
+2. **Avisos do banco:** só aparecem quando há algo a dizer: o que o botão Atualizar trouxe, falhas, atrasos e problemas da conexão.
+3. **Quatro cartões com tendência**
+   - **Saldo no Bradesco**, lido pela última atualização (não é editável), e quanto sobrou ou faltou no mês. O ícone de olho oculta o valor, e a escolha fica salva no navegador.
+   - **Entradas** e **Gastos** do mês, comparados com o mesmo trecho do mês anterior.
+   - **Parcelas do mês**, com quantas já foram pagas.
+4. **Entradas e gastos:** total somado dia a dia no mês, com opção de ver em tabela.
+5. **Gastos por categoria:** rosca e lista com valor e porcentagem, do mês ou de todo o período. Além das 6 maiores, o resto entra em *Outros*.
+6. **Próximas parcelas** (as 4 próximas em aberto) e **Metas** (as 2 primeiras).
+7. **Últimos lançamentos:** os 5 mais recentes, com botões de editar e apagar (com confirmação) e link para ver todos.
+8. **Cartão Bradesco:** fatura atual e limite livre. Esses valores vêm na resposta do botão Atualizar e não ficam guardados no app.
 
 ### Lançamentos (`/lancamentos`)
 
@@ -92,7 +94,6 @@ Um lançamento do Bradesco apagado **volta** na próxima atualização se ainda 
 
 ### Configurações (`/configuracoes`)
 
-- **Aparência:** tema claro ou escuro, salvo no aparelho.
 - **Categorias:** criar (com cor) e remover. Remover não apaga os gastos que usam a categoria.
 - **Dados** e **Sobre**.
 
@@ -243,15 +244,15 @@ O `vercel.json` já redireciona todas as rotas para o `index.html`. Na Vercel:
 
 ```
 ribeiro-finance/
-├── public/              ícones e fotos do login
+├── public/              ícones, fonte e fotos do login
 ├── src/
-│   ├── Components/      menu, calculadora, assistente e foto de perfil
+│   ├── Components/      menu, gráficos, cartão do banco, calculadora, assistente e foto de perfil
 │   ├── Pages/           uma tela por arquivo (.jsx + .css)
-│   ├── contexts/        autenticação, dados financeiros e tema
+│   ├── contexts/        autenticação, dados financeiros
 │   ├── services/        chamadas ao Supabase
-│   ├── utils/           formatação, parcelas, porcentagem e regras do assistente
+│   ├── utils/           formatação, parcelas, porcentagem, números da Visão geral e regras do assistente
 │   ├── Router.jsx       rotas e proteção de login
-│   └── Global.css       estilos e cores dos temas
+│   └── Global.css       estilos e cores do app
 └── supabase/
     ├── functions/       Edge Function pluggy-sync
     └── migrations/      SQL do banco
@@ -265,7 +266,7 @@ ribeiro-finance/
 | `npm run build` | Gera a versão de produção |
 | `npm run preview` | Abre a versão gerada |
 | `npm run lint` | Verifica o código |
-| `npm test` | Testes do assistente |
+| `npm test` | Testes do assistente e da Visão geral |
 | `node --test supabase/functions/pluggy-sync/*.test.ts` | Testes da sincronização |
 
 ## Segurança

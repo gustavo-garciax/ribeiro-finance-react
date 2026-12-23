@@ -19,7 +19,6 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { useFinance } from '../contexts/useFinance';
-import { useTheme } from '../contexts/useTheme';
 import { CHART_COLORS } from '../utils/chartColors';
 import { formatCurrency, getMonthName } from '../utils/formatters';
 import './Analises.css';
@@ -48,8 +47,6 @@ function CustomTooltip({ active, payload, label }) {
 
 export default function Analises() {
   const { transactions, getCategoryTotals, getMonthlyTotals, getCategoryColor } = useFinance();
-  const { theme } = useTheme();
-  const chart = CHART_COLORS[theme];
 
   const categoryTotals = useMemo(() => {
     const totals = getCategoryTotals();
@@ -139,22 +136,22 @@ export default function Analises() {
           <div className="an-chart">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthlyTotals} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke={chart.grid} />
+                <CartesianGrid vertical={false} stroke={CHART_COLORS.grid} />
                 <XAxis
                   dataKey="name"
-                  tick={{ fill: chart.tick, fontSize: 12 }}
-                  axisLine={{ stroke: chart.axis }}
+                  tick={{ fill: CHART_COLORS.tick, fontSize: 12 }}
+                  axisLine={{ stroke: CHART_COLORS.axis }}
                   tickLine={false}
                 />
                 <YAxis
                   width={72}
-                  tick={{ fill: chart.tick, fontSize: 12 }}
+                  tick={{ fill: CHART_COLORS.tick, fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(value) => `R$ ${value.toLocaleString('pt-BR')}`}
                 />
-                <Tooltip content={<CustomTooltip />} cursor={{ fill: chart.cursor }} />
-                <Bar dataKey="total" fill={chart.bar} radius={[6, 6, 0, 0]} maxBarSize={44} isAnimationActive={false} />
+                <Tooltip content={<CustomTooltip />} cursor={{ fill: CHART_COLORS.cursor }} />
+                <Bar dataKey="total" fill={CHART_COLORS.bar} radius={[6, 6, 0, 0]} maxBarSize={44} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

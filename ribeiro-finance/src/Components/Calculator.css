@@ -10,12 +10,10 @@
   width: 288px;
   display: flex;
   flex-direction: column;
-  border-radius: 14px;
-  background: var(--lateral);
+  border-radius: 22px;
+  background: var(--folha);
   color: var(--lateral-texto);
-  box-shadow:
-    0 0 0 1px rgba(52, 211, 153, 0.25),
-    0 24px 60px rgba(var(--sombra-rgb), 0.35);
+  box-shadow: 0 0 0 1px #2b303c, 0 24px 60px rgba(0, 0, 0, 0.6);
   overflow: hidden;
   animation: calc-in 0.18s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
@@ -143,26 +141,26 @@
 }
 
 .calc-key:focus-visible {
-  outline: 2px solid var(--verde-neon);
+  outline: 2px solid var(--destaque);
   outline-offset: 2px;
 }
 
 .calc-key--fn {
-  color: var(--verde-neon);
+  color: var(--destaque);
 }
 
 .calc-key--op {
-  background: rgba(52, 211, 153, 0.18);
-  color: var(--verde-neon);
+  background: rgba(255, 178, 36, 0.18);
+  color: var(--destaque);
   font-size: 1.35rem;
 }
 
 .calc-key--op:hover {
-  background: rgba(52, 211, 153, 0.3);
+  background: rgba(255, 178, 36, 0.3);
 }
 
 .calc-key--equals {
-  background: var(--verde-neon);
+  background: var(--destaque);
   color: var(--lateral);
   font-size: 1.35rem;
   font-weight: 800;
@@ -225,13 +223,13 @@
 }
 
 .calc-tab:focus-visible {
-  outline: 2px solid var(--verde-neon);
+  outline: 2px solid var(--destaque);
   outline-offset: 2px;
 }
 
 .calc-tab--active {
-  background: rgba(52, 211, 153, 0.18);
-  color: var(--verde-neon);
+  background: rgba(255, 178, 36, 0.18);
+  color: var(--destaque);
 }
 
 /* Aba Porcentagem */
@@ -273,7 +271,7 @@
 }
 
 .calc-input:focus {
-  outline: 2px solid var(--verde-neon);
+  outline: 2px solid var(--destaque);
   outline-offset: 1px;
 }
 
@@ -294,4 +292,23 @@
 .calc-percent__use:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.calc .calc-key--op,
+.calc .calc-tab--active {
+  background: var(--destaque-fundo);
+  color: var(--destaque-claro);
+}
+
+.calc .calc-key--op:hover {
+  background: #40351a;
+}
+
+.calc .calc-key--equals {
+  background: var(--destaque);
+  color: var(--destaque-texto);
+}
+
+.calc .calc-key--equals:hover {
+  background: var(--destaque-claro);
 }

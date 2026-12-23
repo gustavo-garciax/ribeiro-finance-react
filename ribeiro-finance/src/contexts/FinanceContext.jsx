@@ -334,42 +334,6 @@ export function FinanceProvider({ children }) {
       .reduce((sum, t) => sum + Math.abs(t.amount), 0);
   }, [transactions]);
 
-  // Resumo do mês atual: quanto entrou, quanto saiu e quanto sobrou.
-  // Soma tudo do mês (manuais e importados do banco), pela data da transação.
-  const getMonthSummary = useCallback(() => {
-    const now = new Date();
-    let income = 0;
-    let expenses = 0;
-    let count = 0;
-    transactions.forEach((t) => {
-      const date = parseDate(t.date);
-      if (date.getMonth() !== now.getMonth() || date.getFullYear() !== now.getFullYear()) return;
-      count += 1;
-      if (t.type === 'income') income += Math.abs(t.amount);
-      else if (t.type === 'expense') expenses += Math.abs(t.amount);
-    });
-    return { income, expenses, left: income - expenses, count };
-  }, [transactions]);
-
-  const getUniqueCategories = useCallback(() => {
-    const usedCategories = new Set(transactions.map((t) => t.category));
-    return usedCategories.size;
-  }, [transactions]);
-
-  const getTransactionCount = useCallback(() => {
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
-
-    return transactions.filter((t) => {
-      const date = parseDate(t.date);
-      return (
-        date.getMonth() === currentMonth &&
-        date.getFullYear() === currentYear
-      );
-    }).length;
-  }, [transactions]);
-
   const value = useMemo(
     () => ({
       transactions,
@@ -398,9 +362,6 @@ export function FinanceProvider({ children }) {
       getMonthlyTotals,
       getCategoryTotals,
       getTotalExpenses,
-      getMonthSummary,
-      getUniqueCategories,
-      getTransactionCount,
     }),
     [
       transactions,
@@ -429,9 +390,6 @@ export function FinanceProvider({ children }) {
       getMonthlyTotals,
       getCategoryTotals,
       getTotalExpenses,
-      getMonthSummary,
-      getUniqueCategories,
-      getTransactionCount,
     ]
   );
 

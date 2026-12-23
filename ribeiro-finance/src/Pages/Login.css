@@ -1,6 +1,6 @@
 /* ==========================================
    LOGIN
-   Painel verde da marca à esquerda, formulário à direita.
+   Painel de fotos à esquerda, formulário à direita.
    ========================================== */
 
 .login {
@@ -18,9 +18,8 @@
   gap: 48px;
   padding: 48px 56px;
   background:
-    radial-gradient(circle at 85% 15%, rgba(52, 211, 153, 0.35), transparent 45%),
-    radial-gradient(circle at 10% 90%, rgba(16, 185, 129, 0.3), transparent 50%),
-    linear-gradient(160deg, var(--lateral-2) 0%, var(--lateral) 100%);
+    radial-gradient(circle at 0% 100%, rgba(74, 116, 255, 0.34), rgba(74, 116, 255, 0) 58%),
+    var(--folha);
   color: var(--lateral-texto);
   overflow: hidden;
   isolation: isolate; /* as camadas abaixo ficam presas dentro do painel */
@@ -54,7 +53,7 @@
   transform: scale(1);
 }
 
-/* Camada verde por cima das fotos: escura só no topo (logo) e
+/* Camada escura por cima das fotos: escura só no topo (logo) e
    bem de leve embaixo (bolinhas); o meio mostra a foto limpa */
 .login-shade {
   position: absolute;
@@ -64,11 +63,11 @@
   background:
     linear-gradient(
       180deg,
-      rgba(6, 78, 59, 0.75) 0%,
-      rgba(6, 78, 59, 0.1) 25%,
-      rgba(6, 78, 59, 0) 50%,
-      rgba(6, 78, 59, 0.1) 80%,
-      rgba(4, 47, 36, 0.55) 100%
+      rgba(10, 12, 16, 0.75) 0%,
+      rgba(10, 12, 16, 0.1) 25%,
+      rgba(10, 12, 16, 0) 50%,
+      rgba(10, 12, 16, 0.1) 80%,
+      rgba(10, 12, 16, 0.7) 100%
     );
 }
 
@@ -95,36 +94,24 @@
   padding: 0;
   border: none;
   border-radius: 999px;
-  background: rgba(236, 253, 245, 0.45);
+  background: rgba(243, 245, 249, 0.45);
   cursor: pointer;
   transition: width 0.3s ease, background-color 0.3s ease;
 }
 
 .login-dot:hover {
-  background: rgba(236, 253, 245, 0.8);
+  background: rgba(243, 245, 249, 0.8);
 }
 
 .login-dot--on,
 .login-dot--on:hover {
   width: 28px;
-  background: var(--verde-neon);
+  background: var(--destaque);
 }
 
 .login-dot:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 3px;
-}
-
-/* filete verde-neon na borda, igual à barra lateral */
-.login-brand::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 3px;
-  background: linear-gradient(180deg, var(--verde-neon), var(--verde-vivo));
-  z-index: 3;
 }
 
 .login-logo {
@@ -138,20 +125,17 @@
   height: 40px;
   display: grid;
   place-items: center;
-  border-radius: 9px;
-  background: var(--verde-neon);
-  color: var(--lateral);
-  font-weight: 900;
+  border-radius: 12px;
+  background: var(--destaque);
+  color: var(--destaque-texto);
+  font-weight: 700;
   font-size: 1.3rem;
 }
 
 .login-logo-name {
   font-size: 1.375rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
-.login-logo-name {
+  font-weight: 600;
+  letter-spacing: -0.01em;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); /* legível sobre qualquer foto */
 }
 
@@ -166,12 +150,13 @@
 .login-card {
   width: 100%;
   max-width: 420px;
-  background: var(--folha);
-  border: 1px solid var(--pauta);
-  border-top: 3px solid var(--verde-vivo);
+  background:
+    radial-gradient(circle at 0% 100%, rgba(74, 116, 255, 0.22), rgba(74, 116, 255, 0) 55%),
+    var(--folha);
+  border: 1px solid #20242e;
+  border-top-color: #2b303c;
   border-radius: var(--raio);
-  padding: 32px;
-  box-shadow: 0 1px 2px rgba(var(--sombra-rgb), 0.04), 0 16px 40px rgba(var(--sombra-rgb), 0.08);
+  padding: 28px;
 }
 
 /* Abas Entrar / Criar conta */
@@ -186,9 +171,9 @@
 }
 
 .login-tab {
-  height: 38px;
+  height: 44px;
   border: none;
-  border-radius: 4px;
+  border-radius: 10px;
   background: transparent;
   font-size: var(--t-sm);
   font-weight: 600;
@@ -203,10 +188,8 @@
 
 .login-tab--on,
 .login-tab--on:hover {
-  background: var(--folha);
-  color: var(--verde);
-  font-weight: 700;
-  box-shadow: 0 1px 3px rgba(var(--sombra-rgb), 0.12);
+  background: #262b36;
+  color: var(--tinta);
 }
 
 .login-head {
@@ -215,8 +198,8 @@
 
 .login-title {
   font-size: var(--t-xl);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.15;
 }
 
@@ -270,8 +253,8 @@
 }
 
 .login-eye:hover {
-  color: var(--verde);
-  background: var(--verde-claro);
+  color: var(--tinta);
+  background: #232833;
 }
 
 .login-error {
@@ -301,8 +284,8 @@
   border: none;
   background: none;
   padding: 0;
-  font-weight: 700;
-  color: var(--verde);
+  font-weight: 600;
+  color: var(--destaque-claro);
   cursor: pointer;
   text-decoration: underline;
   text-decoration-color: var(--pauta-forte);
@@ -335,14 +318,6 @@
     gap: 24px;
     min-height: 420px;
     padding: 32px 24px 36px;
-  }
-
-  .login-brand::after {
-    top: auto;
-    left: 0;
-    width: auto;
-    height: 3px;
-    background: linear-gradient(90deg, var(--verde-neon), var(--verde-vivo));
   }
 
   .login-dots {
