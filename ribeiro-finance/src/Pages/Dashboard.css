@@ -240,6 +240,17 @@
   color: var(--vermelho);
 }
 
+/* Situação de cada conexão da Pluggy */
+.bank-connections {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.bank-connection {
+  overflow-wrap: anywhere;
+}
+
 /* Marcas na lista: de onde veio e se já compensou */
 .ledger-tag {
   padding: 1px 6px;

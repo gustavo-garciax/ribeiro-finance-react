@@ -7,6 +7,8 @@
 // Segurança:
 //   - Nenhuma chave fica neste arquivo. Tudo vem dos secrets do Supabase:
 //       PLUGGY_CLIENT_ID, PLUGGY_CLIENT_SECRET, PLUGGY_ITEM_IDS, ALLOWED_USER_ID
+//       PLUGGY_MAIN_ITEM (opcional): a única conexão a usar. Aceita o código
+//       de 8 letras/números que o painel Bradesco mostra, ou o ID inteiro.
 //   - Antes de qualquer chamada à Pluggy, a função confere no Supabase quem
 //     está logado. Se não for o ALLOWED_USER_ID, responde 403 e para.
 //   - A gravação usa o login da própria pessoa (não a chave mestra), então
@@ -19,6 +21,8 @@
 // =====================================================================
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { matchMovedTransactions, type Saved } from './conciliar.ts';
+import { itemProblem, toRefusal, type Refusal } from './recusa.ts';
 
 const PLUGGY_API = 'https://api.pluggy.ai';
 // A partir de quando importar: nada antes desta data entra no app.
@@ -73,13 +77,23 @@ async function pluggyGet(apiKey: string, path: string) {
 
 // Pede ao banco uma nova coleta. É assíncrono: os dados chegam em alguns
 // minutos. Limite da Pluggy: 20 por minuto, então só pedimos quando faz sentido.
-async function pluggyRefreshItem(apiKey: string, itemId: string) {
-  const res = await fetch(`${PLUGGY_API}/items/${itemId}`, {
-    method: 'PATCH',
-    headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
-    body: '{}',
-  });
-  return res.ok;
+// Devolve null se ela aceitou, ou o motivo da recusa. Uma recusa não para a
+// atualização: o que a Pluggy já tem continua sendo lido.
+async function pluggyRefreshItem(apiKey: string, itemId: string): Promise<Refusal | null> {
+  let refusal: Refusal;
+  try {
+    const res = await fetch(`${PLUGGY_API}/items/${itemId}`, {
+      method: 'PATCH',
+      headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    if (res.ok) return null;
+    refusal = toRefusal(res.status, await res.json().catch(() => null));
+  } catch {
+    refusal = toRefusal(0, null);
+  }
+  console.warn(`Coleta recusada na conexão ${shortId(itemId)}…: ${refusal.status} ${refusal.code ?? ''}`.trim());
+  return refusal;
 }
 
 async function listAccounts(apiKey: string, itemId: string) {
@@ -245,6 +259,11 @@ function maskNumber(n: string | null): string | null {
   return digits.length >= 4 ? `•••• ${digits.slice(-4)}` : null;
 }
 
+// Código curto da conexão: dá para reconhecer sem mostrar o ID inteiro
+function shortId(itemId: string): string {
+  return itemId.slice(0, 8);
+}
+
 function minutesSince(iso: string | null): number {
   if (!iso) return Infinity;
   return (Date.now() - new Date(iso).getTime()) / 60000;
@@ -271,6 +290,18 @@ Deno.serve(async (req) => {
   if (!env.supabaseUrl || !env.anonKey || !env.allowedUserId || !env.clientId || !env.clientSecret || env.itemIds.length === 0) {
     console.error('Configuração incompleta: confira os secrets da função.');
     return json({ error: 'Função sem configuração.' }, 500);
+  }
+
+  // Conexão escolhida: as outras nem são consultadas. Se o código não bater
+  // com exatamente uma da lista, para aqui em vez de adivinhar.
+  const mainItem = (Deno.env.get('PLUGGY_MAIN_ITEM') ?? '').trim().toLowerCase();
+  let itemIds = env.itemIds;
+  if (mainItem) {
+    itemIds = mainItem.length < 8 ? [] : env.itemIds.filter((id) => id.toLowerCase().startsWith(mainItem));
+    if (itemIds.length !== 1) {
+      console.error('PLUGGY_MAIN_ITEM não corresponde a uma única conexão de PLUGGY_ITEM_IDS.');
+      return json({ error: 'A conexão escolhida não foi encontrada na configuração.' }, 500);
+    }
   }
 
   // 1) Quem está chamando? -------------------------------------------
@@ -321,8 +352,8 @@ Deno.serve(async (req) => {
     // conexões do mesmo banco). Cada conexão dá IDs diferentes para as mesmas
     // transações, então ler as duas duplicaria tudo. Por isso cada conta
     // (tipo + número) é lida uma vez só: vale a primeira conexão da lista
-    // PLUGGY_ITEM_IDS. A ordem é fixa de propósito: se mudasse, os IDs
-    // mudariam e as transações voltariam a duplicar.
+    // PLUGGY_ITEM_IDS, ou só a de PLUGGY_MAIN_ITEM quando ela está definida.
+    // Se a conexão lida mudar, o passo 3 troca os IDs das linhas já salvas.
     const seenAccounts = new Set<string>();
     let bankBalance: number | null = null; // soma das contas correntes/poupança (sem cartão)
     const accountKey = (acc: any) => {
@@ -330,24 +361,31 @@ Deno.serve(async (req) => {
       return `${acc.type}|${acc.subtype}|${digits || acc.name}`;
     };
 
-    for (const itemId of env.itemIds) {
+    for (const itemId of itemIds) {
       try {
         const item = await pluggyGet(apiKey, `/items/${itemId}`);
 
         // Pede dados novos ao banco se a última coleta estiver velha e não houver uma em andamento
         let refreshRequested = false;
+        let refreshError: Refusal | null = null;
         if (item.status !== 'UPDATING' && minutesSince(item.lastUpdatedAt) > REFRESH_AFTER_MIN) {
-          refreshRequested = await pluggyRefreshItem(apiKey, itemId);
+          refreshError = await pluggyRefreshItem(apiKey, itemId);
+          refreshRequested = refreshError === null;
         }
 
-        items.push({
+        const summary = {
           id: itemId,
+          shortId: shortId(itemId),
+          inUse: false, // vira true quando alguma conta é lida por esta conexão
           status: refreshRequested ? 'UPDATING' : item.status,
           executionStatus: item.executionStatus,
           lastUpdatedAt: item.lastUpdatedAt,
+          nextAutoSyncAt: item.nextAutoSyncAt ?? null,
           refreshRequested,
-          error: item.error?.message ?? null,
-        });
+          refreshError,
+          error: itemProblem(item),
+        };
+        items.push(summary);
 
         const itemAccounts = await listAccounts(apiKey, itemId);
         for (const acc of itemAccounts) {
@@ -357,6 +395,7 @@ Deno.serve(async (req) => {
             continue;
           }
           seenAccounts.add(key);
+          summary.inUse = true;
           if (acc.type === 'BANK' && typeof acc.balance === 'number') {
             bankBalance = (bankBalance ?? 0) + acc.balance;
           }
@@ -379,7 +418,7 @@ Deno.serve(async (req) => {
             if (typeof tx.amount !== 'number' || tx.amount === 0) continue;
             // A Pluggy filtra em UTC; aqui confere no horário de Brasília
             // (evita entrar uma compra da noite de 30/11)
-            if (toLocalDate(tx.date) < IMPORT_FROM) continue;
+            if (toLocalDate(tx.date) < dateFrom) continue;
             if (isCardBillPayment(tx, acc.type)) {
               skippedBillPayments += 1;
               continue;
@@ -406,8 +445,11 @@ Deno.serve(async (req) => {
         }
       } catch (err) {
         // Uma conexão com problema não derruba a outra
-        console.error(`Erro na conexão ${itemId.slice(0, 8)}…:`, (err as Error).message);
-        items.push({ id: itemId, status: 'ERROR', error: 'Não foi possível ler esta conexão.' });
+        console.error(`Erro na conexão ${shortId(itemId)}…:`, (err as Error).message);
+        const failed = items.find((i) => i.id === itemId);
+        const problem = { status: 'ERROR', error: 'Não foi possível ler esta conexão.' };
+        if (failed) Object.assign(failed, problem);
+        else items.push({ id: itemId, shortId: shortId(itemId), inUse: false, ...problem });
       }
     }
 
@@ -432,6 +474,38 @@ Deno.serve(async (req) => {
         .in('external_id', ids.slice(i, i + 200));
       if (error) throw error;
       data?.forEach((r) => existing.set(r.external_id, r.category));
+    }
+
+    // Vieram transações com ID desconhecido? Pode ser a mesma compra lida por
+    // outra conexão. Nesse caso a linha salva recebe o ID novo e segue como
+    // "já existia". Se parar no meio, a próxima atualização continua daqui.
+    let relinked = 0;
+    if (unique.some((r) => !existing.has(r.external_id))) {
+      const saved: Saved[] = [];
+      for (let from = 0; ; from += 1000) { // o Supabase devolve no máximo 1000 por vez
+        const { data, error } = await supabase
+          .from('transactions')
+          .select('external_id, date, amount, type, description, account_name, match_key, status, category')
+          .eq('source', 'pluggy')
+          .gte('date', dateFrom)
+          .order('id')
+          .range(from, from + 999);
+        if (error) throw error;
+        saved.push(...((data ?? []) as Saved[]));
+        if (!data || data.length < 1000) break;
+      }
+      for (const [newId, row] of matchMovedTransactions(saved, unique)) {
+        if (existing.has(newId)) continue;
+        const { error } = await supabase
+          .from('transactions')
+          .update({ external_id: newId })
+          .eq('source', 'pluggy')
+          .eq('external_id', row.external_id);
+        if (error) throw error;
+        existing.set(newId, row.category);
+        relinked += 1;
+      }
+      if (relinked > 0) console.log(`${relinked} transações já salvas passaram para a conexão em uso.`);
     }
 
     const toInsert = unique.filter((r) => !existing.has(r.external_id));
@@ -479,6 +553,7 @@ Deno.serve(async (req) => {
       transactions: {
         inserted: toInsert.length,
         updated: known.length,
+        relinked,
         recategorized: recategorize.length,
         userRules: userRules.size,
         skippedBillPayments,
