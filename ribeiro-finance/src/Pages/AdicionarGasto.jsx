@@ -203,6 +203,13 @@ function GastoForm({ transaction }) {
               </label>
             ))}
           </div>
+          {isEditing && transaction.source === 'pluggy' && transaction.type === 'expense' && (
+            <p className="add-hint">
+              {transaction.match_key
+                ? <>As próximas transações de <strong>“{transaction.match_key}”</strong> vão entrar com a categoria que você escolher. Escolher “Outros” desfaz isso.</>
+                : 'Esta compra veio do banco sem o nome da loja, então a categoria vale só para ela.'}
+            </p>
+          )}
         </fieldset>
 
         <div className="field add-date">
