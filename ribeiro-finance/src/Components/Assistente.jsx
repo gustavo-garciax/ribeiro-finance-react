@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { MdArrowForward, MdClose, MdOutlineLightbulb } from 'react-icons/md'
+import { MdArrowForward, MdClose } from 'react-icons/md'
 import { useFinance } from '../contexts/useFinance'
 import { QUESTIONS, answer, buildTips, habitOfTheDay } from '../utils/assistente'
 import { useSaldoOculto } from '../utils/saldoOculto'
+import PersonagemAssistente from './PersonagemAssistente'
 import './Assistente.css'
 
 const VISIBLE_TIPS = 3
@@ -47,9 +48,9 @@ function useAssistente() {
   return { data, tips, today, hideBalance, loading, error }
 }
 
-// O miolo é o mesmo no painel da Visão geral e na janela das outras páginas
 function Conteudo({ assistente, onNavigate }) {
   const { data, tips, today, hideBalance, loading, error } = assistente
+  const { pathname } = useLocation()
   const [showAll, setShowAll] = useState(false)
   const [question, setQuestion] = useState(null)
 
@@ -74,7 +75,7 @@ function Conteudo({ assistente, onNavigate }) {
               <span className="assist-level">{LEVEL_LABEL[tip.level]}</span>
               <p className="assist-tip-title">{tip.title}</p>
               <p className="assist-tip-text">{tip.text}</p>
-              {tip.to !== '/' && (
+              {tip.to !== pathname && (
                 <Link to={tip.to} className="assist-link" onClick={onNavigate}>
                   {tip.action} <MdArrowForward aria-hidden="true" />
                 </Link>
@@ -128,82 +129,64 @@ function Conteudo({ assistente, onNavigate }) {
 
 function lastData(bankSync) {
   if (!bankSync?.bankCollectedAt) return null
-  return `Com os dados do banco de ${dayMonthTime.format(new Date(bankSync.bankCollectedAt))}`
+  return `Banco lido em ${dayMonthTime.format(new Date(bankSync.bankCollectedAt))}`
 }
 
-/** Painel fixo na Visão geral */
-export function AssistentePainel() {
-  const assistente = useAssistente()
-  const source = lastData(assistente.data.bankSync)
-
-  return (
-    <section className="panel assist-panel" aria-labelledby="assist-title">
-      <div className="assist-head">
-        <h2 id="assist-title" className="panel-title">
-          <MdOutlineLightbulb aria-hidden="true" /> Assistente
-        </h2>
-        {source && <p className="assist-source">{source}</p>}
-      </div>
-      <Conteudo assistente={assistente} />
-    </section>
-  )
-}
-
-/** Botão que acompanha as outras páginas. Na Visão geral o painel já está na tela. */
-export function AssistenteFlutuante() {
-  const { pathname } = useLocation()
-  if (pathname === '/') return null
-  return <Janela />
-}
-
-function Janela() {
+/** Ícone com a foto do assistente, em todas as páginas. O clique abre o assistente na lateral. */
+export default function Assistente() {
   const assistente = useAssistente()
   const [open, setOpen] = useState(false)
-  const buttonRef = useRef(null)
+  const dialogRef = useRef(null)
   const alerts = assistente.tips.filter((t) => t.level === 'urgente' || t.level === 'atencao').length
   const alertLabel = alerts > 0 ? `, ${alerts} ${alerts === 1 ? 'aviso' : 'avisos'}` : ''
+  const source = lastData(assistente.data.bankSync)
 
-  // Fecha com Esc e devolve o foco para o botão
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e) => {
-      if (e.key !== 'Escape') return
-      setOpen(false)
-      buttonRef.current?.focus()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open])
+  // showModal já prende o foco na lateral, fecha com Esc e devolve o foco para o ícone
+  const openDrawer = () => {
+    setOpen(true)
+    dialogRef.current?.showModal()
+  }
+  const closeDrawer = () => dialogRef.current?.close()
 
   return (
     <>
-      {open && (
-        <section id="assist-window" className="assist-window" aria-label="Assistente">
+      <button
+        type="button"
+        className="assist-button"
+        onClick={openDrawer}
+        aria-haspopup="dialog"
+        aria-label={`Abrir assistente${alertLabel}`}
+        title="Assistente"
+      >
+        <span className="assist-photo"><PersonagemAssistente /></span>
+        {alerts > 0 && <span className="assist-badge" aria-hidden="true">{alerts}</span>}
+      </button>
+
+      <dialog
+        ref={dialogRef}
+        className="assist-drawer"
+        aria-labelledby="assist-title"
+        onClose={() => setOpen(false)}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) closeDrawer() // clique fora da lateral
+        }}
+      >
+        <div className="assist-sheet">
           <div className="assist-head">
-            <h2 className="panel-title"><MdOutlineLightbulb aria-hidden="true" /> Assistente</h2>
-            <button type="button" className="assist-close" onClick={() => setOpen(false)} aria-label="Fechar assistente">
+            <span className="assist-photo"><PersonagemAssistente /></span>
+            <div className="assist-name">
+              <h2 id="assist-title">Assistente</h2>
+              {source && <p className="assist-source">{source}</p>}
+            </div>
+            <button type="button" className="assist-close" onClick={closeDrawer} aria-label="Fechar assistente">
               <MdClose />
             </button>
           </div>
           <div className="assist-scroll">
-            <Conteudo assistente={assistente} onNavigate={() => setOpen(false)} />
+            {open && <Conteudo assistente={assistente} onNavigate={closeDrawer} />}
           </div>
-        </section>
-      )}
-
-      <button
-        ref={buttonRef}
-        type="button"
-        className="assist-button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-controls="assist-window"
-        aria-label={`${open ? 'Fechar' : 'Abrir'} assistente${alertLabel}`}
-        title="Assistente"
-      >
-        {open ? <MdClose /> : <MdOutlineLightbulb />}
-        {!open && alerts > 0 && <span className="assist-badge" aria-hidden="true">{alerts}</span>}
-      </button>
+        </div>
+      </dialog>
     </>
   )
 }

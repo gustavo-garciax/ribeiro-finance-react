@@ -150,7 +150,7 @@ textarea {
 .main-content {
   margin-left: var(--sidebar-w);
   min-height: 100vh;
-  padding: 48px 56px 96px;
+  padding: 48px 56px 112px;
 }
 
 .main-content > * {
@@ -369,7 +369,7 @@ textarea {
    ========================================== */
 @media (max-width: 1100px) {
   .main-content {
-    padding: 40px 32px 96px;
+    padding: 40px 32px 112px;
   }
 }
 
@@ -379,7 +379,7 @@ textarea {
   }
 
   .main-content {
-    padding: 32px 24px 96px;
+    padding: 32px 24px 112px;
   }
 }
 
@@ -390,7 +390,7 @@ textarea {
   }
 
   .main-content {
-    padding: 84px 18px 96px;
+    padding: 84px 18px 112px;
   }
 
   .panel {

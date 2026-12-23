@@ -1,27 +1,7 @@
 /* ==========================================
    ASSISTENTE FINANCEIRO
-   Painel na Visão geral e botão nas outras páginas.
+   Ícone flutuante em todas as páginas, que abre a lateral.
    ========================================== */
-
-.assist-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-}
-
-.assist-head .panel-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 0;
-}
-
-.assist-head .panel-title svg {
-  font-size: 24px;
-  color: var(--verde);
-}
 
 .assist-source,
 .assist-note {
@@ -42,7 +22,6 @@
 .assist-tips {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 12px;
   margin-top: 16px;
 }
@@ -109,6 +88,7 @@
   font-weight: 700;
   color: var(--tinta);
   text-underline-offset: 3px;
+  white-space: nowrap;
 }
 
 .assist-link:hover {
@@ -152,7 +132,7 @@
 }
 
 .assist-question {
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 14px;
   border: 1px solid var(--pauta-forte);
   border-radius: 999px;
@@ -210,86 +190,156 @@
   color: var(--tinta);
 }
 
-/* Botão e janela nas outras páginas (abaixo do modal de Metas e da calculadora) */
+/* Foto do assistente */
+.assist-photo {
+  display: block;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.assist-photo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Ícone flutuante (abaixo do menu, do modal de Metas e da calculadora) */
 .assist-button {
   position: fixed;
-  z-index: 90;
-  right: 24px;
-  bottom: 24px;
-  width: 56px;
-  height: 56px;
-  display: grid;
-  place-items: center;
+  z-index: 80;
+  right: calc(24px + env(safe-area-inset-right, 0px));
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  width: 64px;
+  height: 64px;
+  padding: 0;
   border: none;
   border-radius: 50%;
-  background: var(--primaria);
-  color: #ffffff;
-  font-size: 28px;
+  background: var(--folha);
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(var(--sombra-rgb), 0.3);
-  transition: background-color 0.15s ease;
+  box-shadow:
+    0 0 0 3px var(--folha),
+    0 8px 24px 2px rgba(var(--sombra-rgb), 0.35);
+  transition: transform 0.15s ease;
 }
 
 .assist-button:hover {
-  background: var(--primaria-hover);
+  transform: scale(1.06);
+}
+
+.assist-button:focus-visible {
+  outline-offset: 5px;
+}
+
+.assist-button .assist-photo {
+  width: 100%;
+  height: 100%;
 }
 
 .assist-badge {
   position: absolute;
-  top: -2px;
-  right: -2px;
-  min-width: 22px;
-  height: 22px;
+  top: -7px;
+  right: -7px;
+  min-width: 24px;
+  height: 24px;
   padding: 0 6px;
+  border: 2px solid var(--folha);
   border-radius: 999px;
   background: #be123c;
   color: #ffffff;
   font-size: var(--t-xs);
   font-weight: 700;
-  line-height: 22px;
+  line-height: 20px;
   text-align: center;
 }
 
-.assist-window {
+/* Lateral */
+.assist-drawer {
   position: fixed;
-  z-index: 90;
-  right: 24px;
-  bottom: 92px;
-  width: min(400px, calc(100vw - 36px));
-  max-height: min(640px, calc(100vh - 116px));
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--pauta);
-  border-radius: 14px;
+  inset: 0 0 0 auto;
+  width: min(420px, calc(100vw - 32px));
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
   background: var(--folha);
-  box-shadow: 0 24px 60px rgba(var(--sombra-rgb), 0.35);
+  color: var(--tinta);
+  box-shadow: -16px 0 48px rgba(var(--sombra-rgb), 0.3);
   overflow: hidden;
 }
 
-.assist-window .assist-head {
-  padding: 12px 12px 12px 20px;
+.assist-drawer[open] {
+  animation: assist-in 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.assist-drawer::backdrop {
+  background: rgba(6, 19, 14, 0.5);
+}
+
+@keyframes assist-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+/* A página de trás não rola enquanto a lateral está aberta */
+html:has(.assist-drawer[open]) {
+  overflow: hidden;
+}
+
+.assist-sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.assist-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 12px 16px 20px;
   border-bottom: 1px solid var(--pauta);
 }
 
-.assist-window .assist-tips {
-  grid-template-columns: minmax(0, 1fr);
+.assist-head .assist-photo {
+  width: 56px;
+  height: 56px;
+}
+
+.assist-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.assist-name h2 {
+  font-size: var(--t-lg);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .assist-scroll {
-  padding: 4px 20px 20px;
+  flex: 1;
+  min-height: 0;
+  padding: 4px 20px calc(24px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .assist-close {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   border: none;
   border-radius: var(--raio-sm);
   background: transparent;
   color: var(--tinta-2);
-  font-size: 22px;
+  font-size: 24px;
   cursor: pointer;
 }
 
@@ -300,13 +350,9 @@
 
 @media (max-width: 600px) {
   .assist-button {
-    right: 18px;
-    bottom: 18px;
-  }
-
-  .assist-window {
-    right: 18px;
-    bottom: 86px;
-    max-height: calc(100vh - 170px);
+    right: calc(18px + env(safe-area-inset-right, 0px));
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    width: 60px;
+    height: 60px;
   }
 }

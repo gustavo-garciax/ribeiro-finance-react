@@ -6,7 +6,6 @@ import {
 import { MdAdd, MdDeleteOutline, MdEdit, MdRefresh, MdVisibility, MdVisibilityOff } from 'react-icons/md';
 import { useFinance } from '../contexts/useFinance';
 import { useTheme } from '../contexts/useTheme';
-import { AssistentePainel } from '../Components/Assistente';
 import { CHART_COLORS } from '../utils/chartColors';
 import { formatCurrency, formatDate, getMonthName } from '../utils/formatters';
 import { useSaldoOculto } from '../utils/saldoOculto';
@@ -388,8 +387,6 @@ export default function Dashboard() {
           </Link>
         </div>
       </header>
-
-      <AssistentePainel />
 
       {/* Resumo do mês: entrou − saiu = sobrou */}
       <section className="panel month-summary" aria-labelledby="month-summary-title">
