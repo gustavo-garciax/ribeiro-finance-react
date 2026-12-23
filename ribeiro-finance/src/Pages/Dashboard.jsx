@@ -85,9 +85,26 @@ function BalanceFigure({ balance }) {
   );
 }
 
+// Conexão que só recebe dados na coleta automática da Pluggy: não é um erro, é esperar
+function AutoSyncNote({ nextAutoSyncAt, syncedAt }) {
+  const readsOnly = 'O botão Atualizar só mostra o que ela já coletou.';
+  if (!nextAutoSyncAt) return <p>A Pluggy atualiza esta conexão sozinha. {readsOnly}</p>;
+  const when = dayMonthTime.format(new Date(nextAutoSyncAt));
+  const late = syncedAt && new Date(nextAutoSyncAt) <= new Date(syncedAt);
+  return (
+    <p>
+      {late
+        ? `A coleta automática da Pluggy estava prevista para ${when} e ainda não chegou.`
+        : `Próxima coleta automática prevista pela Pluggy: ${when}.`}{' '}
+      {readsOnly}
+    </p>
+  );
+}
+
 // Uma conexão da Pluggy: de quando são os dados e, se for o caso, o que deu errado
-function ConnectionStatus({ item, showCode }) {
-  const refusal = item.refreshError;
+function ConnectionStatus({ item, showCode, syncedAt }) {
+  const autoOnly = item.refreshError?.autoOnly === true;
+  const refusal = autoOnly ? null : item.refreshError;
   return (
     <li className="bank-connection">
       {showCode && (
@@ -98,6 +115,7 @@ function ConnectionStatus({ item, showCode }) {
         </p>
       )}
       {item.error && <p className="bank-error">{item.error}</p>}
+      {autoOnly && <AutoSyncNote nextAutoSyncAt={item.nextAutoSyncAt} syncedAt={syncedAt} />}
       {refusal && (
         <>
           <p className="bank-error">Sem dados novos do banco. {refusal.reason}</p>
@@ -215,7 +233,7 @@ function BankPanel({ bank, error }) {
           {connections.length > 0 && (
             <ul className="bank-connections">
               {connections.map((i) => (
-                <ConnectionStatus key={i.id} item={i} showCode={manyConnections} />
+                <ConnectionStatus key={i.id} item={i} showCode={manyConnections} syncedAt={bank.syncedAt} />
               ))}
             </ul>
           )}

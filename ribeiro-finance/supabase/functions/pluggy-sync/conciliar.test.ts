@@ -50,6 +50,15 @@ test('motivo da recusa: frase em português, código junto e sem ID de conexão'
   assert.match(toRefusal(418, null).reason, /recusou/);
   assert.match(toRefusal(0, null).reason, /Não houve resposta/);
 });
+test('MeuPluggy: a recusa conhecida vira aviso, e as outras continuam recusas', () => {
+  const known = toRefusal(400, { code: 400, message: "MeuPluggy item can't be updated" });
+  assert.equal(known.autoOnly, true);
+  assert.match(known.reason, /coleta automática/);
+  assert.equal(toRefusal(400, { code: 400, message: 'MeuPluggy item cant be updated' }).autoOnly, true);
+  assert.equal(toRefusal(403, { message: 'MeuPluggy item cant be updated' }).autoOnly, false);
+  assert.equal(toRefusal(400, { code: 400, message: 'Invalid parameters' }).autoOnly, false);
+  assert.equal(toRefusal(400, null).autoOnly, false);
+});
 test('problema da conexão: código conhecido, desconhecido e nenhum', () => {
   assert.match(itemProblem({ status: 'LOGIN_ERROR', error: { code: 'ACCOUNT_LOCKED' } })!, /bloqueado/);
   assert.match(itemProblem({ status: 'UPDATED', error: { code: 'NOVO' } })!, /\(NOVO\)/);

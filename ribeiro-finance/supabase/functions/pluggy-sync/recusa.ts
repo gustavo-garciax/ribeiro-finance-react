@@ -10,6 +10,7 @@ export type Refusal = {
   code: string | null; // código de erro da Pluggy, quando ela manda
   reason: string; // frase para mostrar no app
   detail: string | null; // o texto original da Pluggy, em inglês
+  autoOnly: boolean; // true = não é defeito: esta conexão só recebe dados na coleta automática
 };
 
 // Texto que vem de fora: curto, numa linha só e sem IDs de conexão
@@ -32,13 +33,21 @@ function reasonFor(status: number): string {
   return 'A Pluggy recusou o pedido de dados novos para esta conexão.';
 }
 
+// As conexões do MeuPluggy não aceitam pedido de coleta. A Pluggy responde 400
+// com o código "400", que não diz nada; só o texto identifica o caso. Se ele
+// mudar, a recusa volta a aparecer como as outras, com o motivo.
+const AUTO_ONLY = /meupluggy item can.?t be updated/i;
+
 export function toRefusal(status: number, body: any): Refusal {
   const rawCode = body?.code ?? null;
+  const detail = cleanText(body?.message);
+  const autoOnly = status === 400 && AUTO_ONLY.test(detail ?? '');
   return {
     status,
     code: rawCode === null ? null : cleanText(String(rawCode)),
-    reason: reasonFor(status),
-    detail: cleanText(body?.message),
+    reason: autoOnly ? 'A Pluggy só atualiza esta conexão na coleta automática.' : reasonFor(status),
+    detail,
+    autoOnly,
   };
 }
 
