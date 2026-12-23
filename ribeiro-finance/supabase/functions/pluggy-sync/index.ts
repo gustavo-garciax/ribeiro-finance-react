@@ -11,8 +11,14 @@
 //       de 8 letras/números que o painel Bradesco mostra, ou o ID inteiro.
 //   - Antes de qualquer chamada à Pluggy, a função confere no Supabase quem
 //     está logado. Se não for o ALLOWED_USER_ID, responde 403 e para.
-//   - A gravação usa o login da própria pessoa (não a chave mestra), então
-//     as regras de RLS da tabela continuam valendo.
+//   - No botão Atualizar, a gravação usa o login da própria pessoa (não a chave
+//     mestra), então as regras de RLS da tabela continuam valendo.
+//   - Na atualização automática não há ninguém logado. Quem chama é o
+//     agendamento do banco (migration 20261223120000), com um código sorteado
+//     dentro do Vault do Supabase, que a função confere antes de tudo. Aí a
+//     gravação usa a chave do servidor, sempre filtrando pelo ALLOWED_USER_ID.
+//   - Publicar com verify_jwt desligado: o agendamento não tem login para
+//     mostrar na entrada. Toda chamada é conferida aqui dentro, no passo 1.
 //
 // Documentação usada (Pluggy):
 //   POST /auth, GET /items/{id}, PATCH /items/{id}, GET /accounts,
@@ -23,6 +29,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { matchMovedTransactions, type Saved } from './conciliar.ts';
 import { itemProblem, toRefusal, type Refusal } from './recusa.ts';
+import { hasNewCollection, latestCollection, syncRecord, type SyncOrigin } from './automatica.ts';
 
 const PLUGGY_API = 'https://api.pluggy.ai';
 // A partir de quando importar: nada antes desta data entra no app.
@@ -280,6 +287,7 @@ Deno.serve(async (req) => {
   const env = {
     supabaseUrl: Deno.env.get('SUPABASE_URL'),
     anonKey: Deno.env.get('SUPABASE_ANON_KEY'),
+    serverKey: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),
     allowedUserId: Deno.env.get('ALLOWED_USER_ID'),
     clientId: Deno.env.get('PLUGGY_CLIENT_ID'),
     clientSecret: Deno.env.get('PLUGGY_CLIENT_SECRET'),
@@ -287,7 +295,7 @@ Deno.serve(async (req) => {
   };
 
   // Falta configuração: falha fechada (nunca libera por engano)
-  if (!env.supabaseUrl || !env.anonKey || !env.allowedUserId || !env.clientId || !env.clientSecret || env.itemIds.length === 0) {
+  if (!env.supabaseUrl || !env.anonKey || !env.serverKey || !env.allowedUserId || !env.clientId || !env.clientSecret || env.itemIds.length === 0) {
     console.error('Configuração incompleta: confira os secrets da função.');
     return json({ error: 'Função sem configuração.' }, 500);
   }
@@ -305,38 +313,86 @@ Deno.serve(async (req) => {
   }
 
   // 1) Quem está chamando? -------------------------------------------
-  const authHeader = req.headers.get('Authorization') ?? '';
-  const token = authHeader.replace(/^Bearer\s+/i, '');
-  if (!token) return json({ error: 'Faça login.' }, 401);
-
-  // Cliente com o login da pessoa: tudo o que ele grava passa pelo RLS
-  const supabase = createClient(env.supabaseUrl, env.anonKey, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
+  // Cliente do servidor: não passa pelo RLS. No botão Atualizar, só anota o
+  // horário em bank_sync (que o app lê, mas não altera).
+  const server = createClient(env.supabaseUrl, env.serverKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const cronToken = req.headers.get('x-cron-token');
+  const origin: SyncOrigin = cronToken === null ? 'manual' : 'auto';
+  const userId = env.allowedUserId;
+  let supabase = server;
 
-  // getUser valida o token no servidor do Supabase (não confia só no conteúdo do token)
-  const { data: userData, error: userError } = await supabase.auth.getUser(token);
-  if (userError || !userData?.user) return json({ error: 'Login inválido ou expirado.' }, 401);
+  if (cronToken !== null) {
+    const { data: valid, error } = await server.rpc('bank_sync_token_ok', { token: cronToken });
+    if (error) console.error('Não foi possível conferir o código do agendamento:', error.message);
+    if (error || valid !== true) return json({ error: 'Acesso negado.' }, 401);
+  } else {
+    const authHeader = req.headers.get('Authorization') ?? '';
+    const token = authHeader.replace(/^Bearer\s+/i, '');
+    if (!token) return json({ error: 'Faça login.' }, 401);
 
-  const user = userData.user;
-  if (user.id !== env.allowedUserId) {
-    console.warn('Acesso negado para outro usuário.');
-    return json({ error: 'Acesso negado.' }, 403);
+    // Cliente com o login da pessoa: tudo o que ele grava passa pelo RLS
+    supabase = createClient(env.supabaseUrl, env.anonKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    // getUser valida o token no servidor do Supabase (não confia só no conteúdo do token)
+    const { data: userData, error: userError } = await supabase.auth.getUser(token);
+    if (userError || !userData?.user) return json({ error: 'Login inválido ou expirado.' }, 401);
+
+    if (userData.user.id !== userId) {
+      console.warn('Acesso negado para outro usuário.');
+      return json({ error: 'Acesso negado.' }, 403);
+    }
   }
+
+  // Anota no banco como foi esta atualização. Se a anotação falhar, os dados já
+  // gravados continuam valendo; o app só mostra o horário anterior.
+  const recordSync = async (ok: boolean, collectedAt: string | null = null) => {
+    const { error } = await server
+      .from('bank_sync')
+      .upsert(syncRecord(userId, origin, ok, collectedAt, new Date().toISOString()), { onConflict: 'user_id' });
+    if (error) console.error('Não foi possível anotar o horário da atualização:', error.message);
+  };
 
   // 2) Pluggy --------------------------------------------------------
   try {
-    // As suas regras de categoria (RLS: só as suas). Se a leitura falhar,
+    const apiKey = await pluggyAuth(env.clientId, env.clientSecret);
+
+    // Na automática, só segue se a Pluggy tiver uma coleta que o app ainda não leu
+    if (origin === 'auto') {
+      const { data: last, error } = await supabase
+        .from('bank_sync')
+        .select('bank_collected_at, last_failure_at')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (error) throw error;
+      const current = await Promise.all(itemIds.map((id) => pluggyGet(apiKey, `/items/${id}`)));
+      if (!hasNewCollection(current, last?.bank_collected_at)) {
+        // A leitura funcionou e não falta nada: um aviso de falha antigo não vale mais
+        if (last?.last_failure_at) {
+          const { error: clearError } = await supabase
+            .from('bank_sync')
+            .update({ last_failure_at: null, last_failure_by: null })
+            .eq('user_id', userId);
+          if (clearError) throw clearError;
+        }
+        return json({ updated: false });
+      }
+    }
+
+    // As suas regras de categoria. Se a leitura falhar,
     // segue sem elas em vez de parar a atualização.
     const userRules = new Map<string, string>();
     const { data: rulesData, error: rulesError } = await supabase
       .from('category_rules')
-      .select('match_key, category');
+      .select('match_key, category')
+      .eq('user_id', userId);
     if (rulesError) console.error('Não foi possível ler as regras de categoria:', rulesError.message);
     rulesData?.forEach((r) => userRules.set(r.match_key, r.category));
 
-    const apiKey = await pluggyAuth(env.clientId, env.clientSecret);
     const lastDays = new Date(Date.now() - DAYS_BACK * 86400000).toISOString().slice(0, 10);
     const dateFrom = lastDays > IMPORT_FROM ? lastDays : IMPORT_FROM; // a mais recente das duas
 
@@ -345,6 +401,7 @@ Deno.serve(async (req) => {
     const rows: any[] = [];
     let skippedBillPayments = 0;
     let duplicateAccountsSkipped = 0;
+    let readFailed = false; // alguma conexão não pôde ser lida: não conta como atualizado
     // Quantas transações vieram com dados do estabelecimento (para saber se o recurso está ativo)
     const merchantStats = { total: 0, withMerchant: 0, withCnae: 0, withCategory: 0 };
 
@@ -365,10 +422,10 @@ Deno.serve(async (req) => {
       try {
         const item = await pluggyGet(apiKey, `/items/${itemId}`);
 
-        // Pede dados novos ao banco se a última coleta estiver velha e não houver uma em andamento
+        // Só no botão Atualizar: pede dados novos ao banco se a última coleta estiver velha e não houver uma em andamento
         let refreshRequested = false;
         let refreshError: Refusal | null = null;
-        if (item.status !== 'UPDATING' && minutesSince(item.lastUpdatedAt) > REFRESH_AFTER_MIN) {
+        if (origin === 'manual' && item.status !== 'UPDATING' && minutesSince(item.lastUpdatedAt) > REFRESH_AFTER_MIN) {
           refreshError = await pluggyRefreshItem(apiKey, itemId);
           refreshRequested = refreshError === null;
         }
@@ -429,7 +486,7 @@ Deno.serve(async (req) => {
             if (tx.merchant?.cnae) merchantStats.withCnae += 1;
             if (tx.category) merchantStats.withCategory += 1;
             rows.push({
-              user_id: user.id,
+              user_id: userId,
               source: 'pluggy',
               external_id: tx.id,
               description: String(tx.description ?? 'Sem descrição').slice(0, 200),
@@ -445,6 +502,7 @@ Deno.serve(async (req) => {
         }
       } catch (err) {
         // Uma conexão com problema não derruba a outra
+        readFailed = true;
         console.error(`Erro na conexão ${shortId(itemId)}…:`, (err as Error).message);
         const failed = items.find((i) => i.id === itemId);
         const problem = { status: 'ERROR', error: 'Não foi possível ler esta conexão.' };
@@ -470,6 +528,7 @@ Deno.serve(async (req) => {
       const { data, error } = await supabase
         .from('transactions')
         .select('external_id, category')
+        .eq('user_id', userId)
         .eq('source', 'pluggy')
         .in('external_id', ids.slice(i, i + 200));
       if (error) throw error;
@@ -486,6 +545,7 @@ Deno.serve(async (req) => {
         const { data, error } = await supabase
           .from('transactions')
           .select('external_id, date, amount, type, description, account_name, match_key, status, category')
+          .eq('user_id', userId)
           .eq('source', 'pluggy')
           .gte('date', dateFrom)
           .order('id')
@@ -499,6 +559,7 @@ Deno.serve(async (req) => {
         const { error } = await supabase
           .from('transactions')
           .update({ external_id: newId })
+          .eq('user_id', userId)
           .eq('source', 'pluggy')
           .eq('external_id', row.external_id);
         if (error) throw error;
@@ -542,9 +603,16 @@ Deno.serve(async (req) => {
     if (bankBalance !== null) {
       const { error } = await supabase
         .from('balances')
-        .upsert({ user_id: user.id, amount: Math.round(bankBalance * 100) / 100 }, { onConflict: 'user_id' });
+        .upsert({ user_id: userId, amount: Math.round(bankBalance * 100) / 100 }, { onConflict: 'user_id' });
       if (error) throw error;
     }
+
+    // 5) Horário da atualização: só avança se tudo foi lido e gravado
+    const ok = !readFailed && accounts.length > 0;
+    await recordSync(ok, latestCollection(items.filter((i) => i.inUse)));
+
+    // O agendamento não precisa dos dados: a resposta dele fica guardada no banco por horas
+    if (origin === 'auto') return ok ? json({ updated: true }) : json({ updated: false }, 502);
 
     return json({
       syncedAt: new Date().toISOString(),
@@ -564,6 +632,7 @@ Deno.serve(async (req) => {
     });
   } catch (err) {
     console.error('Erro ao sincronizar:', (err as Error).message);
+    await recordSync(false);
     return json({ error: 'Não foi possível atualizar agora. Tente de novo em alguns minutos.' }, 502);
   }
 });
