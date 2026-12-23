@@ -7,11 +7,11 @@ import './Login.css';
 // "position" escolhe qual parte da foto aparece quando ela é cortada para
 // caber no painel: valores mais baixos mostram mais o topo (o rosto).
 const SLIDES = [
-  { src: '/login/foto-1.jpg', position: 'center 35%' },
+  { src: '/login/foto-1.jpg', position: 'center 30%' },
   { src: '/login/foto-2.jpg', position: 'center 30%' },
-  { src: '/login/foto-3.jpg', position: 'center 25%' },
-  { src: '/login/foto-4.jpg', position: 'center 30%' },
-  { src: '/login/foto-5.jpg', position: 'center 40%' },
+  { src: '/login/foto-3.jpg', position: 'center 40%' },
+  { src: '/login/foto-4.jpg', position: 'center 62%' },
+  { src: '/login/foto-5.jpg', position: 'center 55%' },
 ];
 
 const SLIDE_MS = 5000; // tempo de cada foto
