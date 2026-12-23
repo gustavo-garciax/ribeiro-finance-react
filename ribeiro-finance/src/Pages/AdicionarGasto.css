@@ -157,3 +157,15 @@
     width: 100%;
   }
 }
+
+/* Explica o que acontece ao corrigir a categoria de uma transação do banco */
+.add-hint {
+  margin-top: 10px;
+  font-size: var(--t-sm);
+  color: var(--tinta-2);
+  max-width: 60ch;
+}
+
+.add-hint strong {
+  color: var(--tinta);
+}

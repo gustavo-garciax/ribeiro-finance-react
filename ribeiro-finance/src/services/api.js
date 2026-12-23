@@ -72,6 +72,39 @@ export const bankSyncService = {
   },
 };
 
+// Regras de categoria: "esta loja/pessoa (match_key) → esta categoria".
+// Nascem quando você corrige a categoria de uma transação do Bradesco e são
+// usadas pela Edge Function nas próximas atualizações.
+export const categoryRuleService = {
+  save: async (matchKey, category) => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('Faça login para salvar a regra.');
+    const { error } = await supabase
+      .from('category_rules')
+      .upsert({ user_id: session.user.id, match_key: matchKey, category }, { onConflict: 'user_id,match_key' });
+    if (error) throw error;
+  },
+
+  remove: async (matchKey) => {
+    const { error } = await supabase.from('category_rules').delete().eq('match_key', matchKey);
+    if (error) throw error;
+  },
+
+  // Aplica a regra nas outras transações do mesmo lugar que ainda estão em "Outros"
+  applyToUncategorized: async (matchKey, category) => {
+    const { data, error } = await supabase
+      .from('transactions')
+      .update({ category })
+      .eq('source', 'pluggy')
+      .eq('match_key', matchKey)
+      .eq('type', 'expense')
+      .or('category.is.null,category.eq.Outros')
+      .select('id');
+    if (error) throw error;
+    return data?.length ?? 0;
+  },
+};
+
 // Metas: colunas no banco em snake_case (target_amount, current_amount, deadline).
 // O user_id é preenchido pelo próprio banco (default auth.uid()).
 export const goalService = {

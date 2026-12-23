@@ -152,14 +152,28 @@ const DESCRIPTION_RULES: [RegExp, string][] = [
   [/escola|colegio|faculdade|universidade|\bcurso|udemy|alura|coursera|livraria|papelaria/, 'Educação'],
 ];
 
-// 2º: categoria que a Pluggy calcula (em inglês) → categorias padrão do app
+// Categoria que a Pluggy calcula (em inglês; nomes da árvore de categorias
+// dela: "Groceries", "Eating out", "Taxi and ride-hailing", "Pharmacy"...)
+// → categorias padrão do app. Transferências ficam de fora (viram "Outros").
 const CATEGORY_RULES: [RegExp, string][] = [
-  [/food|grocer|restaurant|eating|bakery|supermarket|delivery/, 'Alimentação'],
-  [/hous|rent|utilit|electric|water|gas bill|internet|telecom|condo/, 'Moradia'],
-  [/transport|gas station|fuel|taxi|ride|parking|toll|public transport|vehicle|auto/, 'Transporte'],
-  [/health|pharma|drugstore|doctor|hospital|dental|wellness|gym|fitness/, 'Saúde'],
-  [/leisure|entertain|travel|airline|hotel|streaming|game|culture|sport|bar|night/, 'Lazer'],
-  [/educat|school|course|university|book/, 'Educação'],
+  [/^(transfer|same person|third-party|credit card payment|investment|fixed income|income|salary)/, 'Outros'],
+  [/food|grocer|restaurant|eating|bakery|supermarket|delivery|drinks/, 'Alimentação'],
+  [/transport|ride-hailing|taxi|gas station|fuel|parking|toll|vehicle|automotive|car rental|bicycle/, 'Transporte'],
+  [/hous|\brent\b|utilit|electric|water|\bgas\b|internet|telecom|condo|urban land/, 'Moradia'],
+  [/health|pharma|drugstore|dentist|optometry|hospital|clinic|\blabs?\b|gym|fitness|wellness/, 'Saúde'],
+  [/leisure|entertain|ticket|cinema|theater|concert|travel|airline|hotel|streaming|gaming|sport/, 'Lazer'],
+  [/educat|school|course|university|kindergarten|book/, 'Educação'],
+];
+
+// Ramo de atividade do estabelecimento (CNAE: código de 7 dígitos do
+// cadastro da empresa). Vale pelo começo do código: "4711302" = supermercado.
+const CNAE_RULES: [RegExp, string][] = [
+  [/^(4711|4712|472[1-9]|561|562)/, 'Alimentação'],          // mercados, padarias, açougue, bebidas, restaurantes, lanchonetes
+  [/^(4731|4732|491|492|5011|5021|5091|5099|511|5222|5223)/, 'Transporte'], // combustível, metrô/trem, ônibus, táxi, aéreo, estacionamento
+  [/^(4771|86|9313)/, 'Saúde'],                               // farmácias, saúde, academias
+  [/^(59|90|9311|9312|9319|932|5510|5590|7911|7912)/, 'Lazer'], // cinema, espetáculos, esporte/recreação, hotéis, viagens
+  [/^(35|36|61|6810|6821|6822|8112)/, 'Moradia'],             // energia, gás, água, telefone/internet, imobiliária, condomínio
+  [/^(85|4761)/, 'Educação'],                                 // ensino, livrarias e papelarias
 ];
 
 // Sem acento e em minúsculas, para as regras pegarem "CONVENIÊNCIA" e "conveniencia"
@@ -167,13 +181,61 @@ function plain(text: unknown): string {
   return String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
-function toCategory(tx: any, type: 'income' | 'expense'): string {
+// "Chave" da loja ou pessoa: a descrição sem o que muda a cada compra
+// (tipo da operação, datas, número do documento). É o que liga uma correção
+// sua às próximas compras no mesmo lugar.
+//   "PIX ENVIADO - DES  JORGE LUIS BARRETO 38 06/12 - DOCTO: 1513572" → "jorge luis barreto"
+//   "COMPRA ELO DEBITO VISTA - SEARA ALIMENTOS LTDA - DOCTO: 86"       → "seara alimentos ltda"
+//   "COMPRA ELO DEBITO VISTA - DOCTO: 61776" (pendente, sem nome)      → null (não vira regra)
+const OPERATION_PREFIXES = [
+  /compra (elo|visa|master(card)?)? ?debito (a )?vista/g,
+  /compra debito app (elo|visa|master(card)?)?/g,
+  /compra (elo|visa|master(card)?|cartao)/g,
+  /pix qr code (dinamico|estatico)/g,
+  /pix (enviado|recebido|agendado)/g,
+  /transf(erencia)?\.? ?(autoriz\.?|saldo|entre c\/c|c\/sal p\/cc)*/g,
+  /pagto\.?|pagamento/g,
+  /\b(des|rem|docto)\b:?/g,
+];
+
+function matchKey(description: unknown): string | null {
+  let s = plain(description);
+  s = s.replace(/docto:?\s*\d+/g, ' ');
+  s = s.replace(/\b\d{2}\/\d{2}(\/\d{2,4})?\b/g, ' '); // datas
+  for (const re of OPERATION_PREFIXES) s = s.replace(re, ' ');
+  s = s.replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim(); // números, símbolos, espaços
+  return s.length >= 3 ? s.slice(0, 120) : null;
+}
+
+function firstMatch(text: string, rules: [RegExp, string][]): string | null {
+  if (!text) return null;
+  for (const [re, name] of rules) if (re.test(text)) return name;
+  return null;
+}
+
+// Ordem das pistas, da mais confiável para a menos:
+//   0. as suas correções (tabela category_rules: "esta loja/pessoa → esta categoria")
+//   1. palavras na descrição do extrato ("SUPERMERCADO", "UBER")
+//   2. nome do estabelecimento que a Pluggy identificou (merchant.name / razão social)
+//   3. ramo de atividade do estabelecimento (merchant.cnae)
+//   4. categoria do estabelecimento e categoria da transação calculadas pela Pluggy
+// Os dados do estabelecimento (merchant) só vêm quando a Pluggy reconhece a
+// loja e o recurso está ativo no plano; sem eles, as outras pistas continuam valendo.
+function toCategory(tx: any, type: 'income' | 'expense', userRules: Map<string, string>): string {
   if (type === 'income') return 'Entradas'; // dinheiro que entrou não vai para a análise de gastos
-  const desc = plain(tx.description);
-  for (const [re, name] of DESCRIPTION_RULES) if (re.test(desc)) return name;
-  const c = plain(tx.category);
-  for (const [re, name] of CATEGORY_RULES) if (re.test(c)) return name;
-  return 'Outros';
+  // 0. As suas correções ganham de tudo
+  const key = matchKey(tx.description);
+  if (key && userRules.has(key)) return userRules.get(key)!;
+  const m = tx.merchant ?? {};
+  const cnae = String(m.cnae ?? '').replace(/\D/g, '');
+  return (
+    firstMatch(plain(tx.description), DESCRIPTION_RULES) ??
+    firstMatch(plain(`${m.name ?? ''} ${m.businessName ?? ''}`.trim()), DESCRIPTION_RULES) ??
+    firstMatch(cnae, CNAE_RULES) ??
+    firstMatch(plain(m.category), CATEGORY_RULES) ??
+    firstMatch(plain(tx.category), CATEGORY_RULES) ??
+    'Outros'
+  );
 }
 
 // Só os 4 últimos dígitos do número da conta/cartão
@@ -234,6 +296,15 @@ Deno.serve(async (req) => {
 
   // 2) Pluggy --------------------------------------------------------
   try {
+    // As suas regras de categoria (RLS: só as suas). Se a leitura falhar,
+    // segue sem elas em vez de parar a atualização.
+    const userRules = new Map<string, string>();
+    const { data: rulesData, error: rulesError } = await supabase
+      .from('category_rules')
+      .select('match_key, category');
+    if (rulesError) console.error('Não foi possível ler as regras de categoria:', rulesError.message);
+    rulesData?.forEach((r) => userRules.set(r.match_key, r.category));
+
     const apiKey = await pluggyAuth(env.clientId, env.clientSecret);
     const lastDays = new Date(Date.now() - DAYS_BACK * 86400000).toISOString().slice(0, 10);
     const dateFrom = lastDays > IMPORT_FROM ? lastDays : IMPORT_FROM; // a mais recente das duas
@@ -243,6 +314,8 @@ Deno.serve(async (req) => {
     const rows: any[] = [];
     let skippedBillPayments = 0;
     let duplicateAccountsSkipped = 0;
+    // Quantas transações vieram com dados do estabelecimento (para saber se o recurso está ativo)
+    const merchantStats = { total: 0, withMerchant: 0, withCnae: 0, withCategory: 0 };
 
     // A mesma conta pode estar conectada mais de uma vez na Pluggy (duas
     // conexões do mesmo banco). Cada conexão dá IDs diferentes para as mesmas
@@ -312,6 +385,10 @@ Deno.serve(async (req) => {
               continue;
             }
             const type = toType(tx, acc.type);
+            merchantStats.total += 1;
+            if (tx.merchant) merchantStats.withMerchant += 1;
+            if (tx.merchant?.cnae) merchantStats.withCnae += 1;
+            if (tx.category) merchantStats.withCategory += 1;
             rows.push({
               user_id: user.id,
               source: 'pluggy',
@@ -322,7 +399,8 @@ Deno.serve(async (req) => {
               date: toLocalDate(tx.date),
               status: tx.status === 'PENDING' ? 'PENDING' : 'POSTED',
               account_name: acc.marketingName || acc.name,
-              category: toCategory(tx, type), // ver abaixo quando ela é gravada
+              match_key: matchKey(tx.description),
+              category: toCategory(tx, type, userRules), // ver abaixo quando ela é gravada
             });
           }
         }
@@ -332,6 +410,12 @@ Deno.serve(async (req) => {
         items.push({ id: itemId, status: 'ERROR', error: 'Não foi possível ler esta conexão.' });
       }
     }
+
+    console.log(
+      `Pistas de categoria: ${merchantStats.total} transações, ` +
+      `${merchantStats.withMerchant} com estabelecimento, ${merchantStats.withCnae} com ramo (CNAE), ` +
+      `${merchantStats.withCategory} com categoria da Pluggy.`,
+    );
 
     // 3) Gravar sem duplicar -----------------------------------------
     // Descobre quais já existem e com qual categoria estão.
@@ -396,10 +480,12 @@ Deno.serve(async (req) => {
         inserted: toInsert.length,
         updated: known.length,
         recategorized: recategorize.length,
+        userRules: userRules.size,
         skippedBillPayments,
       },
       duplicateAccountsSkipped,
       bankBalance,
+      merchantStats,
     });
   } catch (err) {
     console.error('Erro ao sincronizar:', (err as Error).message);

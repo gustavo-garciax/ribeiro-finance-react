@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo, useEffect } from 'react';
 import { parseDate, getCategoryColor as getDefaultCategoryColor } from '../utils/formatters';
 import {
   transactionService, goalService, categoryService, balanceService, installmentService,
-  bankSyncService,
+  bankSyncService, categoryRuleService,
 } from '../services/api';
 import { FinanceContext } from './financeContextInstance';
 
@@ -116,6 +116,7 @@ export function FinanceProvider({ children }) {
   }, []);
 
   const updateTransaction = useCallback(async (id, transaction) => {
+    const before = transactions.find((t) => t.id === id);
     const saved = await transactionService.update(id, {
       description: transaction.description,
       amount: transaction.amount,
@@ -124,8 +125,33 @@ export function FinanceProvider({ children }) {
     });
     const updated = normalizeTransaction(saved);
     setTransactions((prev) => prev.map((t) => (t.id === id ? updated : t)));
+
+    // Treino: salvou um gasto do Bradesco que tem loja/pessoa identificada?
+    // Guarda a regra (ou confirma, se já existir) e corrige as outras do mesmo
+    // lugar que estão em "Outros". Trocar para "Outros" apaga a regra.
+    // Se a regra falhar, a edição já está salva.
+    const key = before?.match_key;
+    if (before?.source === 'pluggy' && before.type === 'expense' && key) {
+      try {
+        if (updated.category === 'Outros') {
+          if (before.category !== 'Outros') await categoryRuleService.remove(key);
+        } else {
+          await categoryRuleService.save(key, updated.category);
+          const changed = await categoryRuleService.applyToUncategorized(key, updated.category);
+          if (changed > 0) {
+            setTransactions((prev) => prev.map((t) => (
+              t.source === 'pluggy' && t.match_key === key && t.type === 'expense' && (!t.category || t.category === 'Outros')
+                ? { ...t, category: updated.category }
+                : t
+            )));
+          }
+        }
+      } catch (err) {
+        console.error('Erro ao salvar a regra de categoria:', err);
+      }
+    }
     return updated;
-  }, []);
+  }, [transactions]);
 
   const removeTransaction = useCallback(async (id) => {
     await transactionService.delete(id);
