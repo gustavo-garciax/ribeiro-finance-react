@@ -85,6 +85,38 @@ function BalanceFigure({ balance }) {
   );
 }
 
+// Uma conexão da Pluggy: de quando são os dados e, se for o caso, o que deu errado
+function ConnectionStatus({ item, showCode }) {
+  const refusal = item.refreshError;
+  return (
+    <li className="bank-connection">
+      {showCode && (
+        <p>
+          <strong>Conexão {item.shortId}</strong>
+          {item.inUse ? ' (em uso)' : ' (não usada)'}
+          {item.lastUpdatedAt && ` · dados de ${dayMonthTime.format(new Date(item.lastUpdatedAt))}`}
+        </p>
+      )}
+      {item.error && <p className="bank-error">{item.error}</p>}
+      {refusal && (
+        <>
+          <p className="bank-error">Sem dados novos do banco. {refusal.reason}</p>
+          <p className="bank-account-meta">
+            Resposta da Pluggy: {[refusal.status > 0 && `erro ${refusal.status}`, refusal.code, refusal.detail]
+              .filter(Boolean)
+              .join(' · ') || 'nenhuma'}
+          </p>
+          {item.nextAutoSyncAt && (
+            <p>
+              Próxima coleta automática prevista pela Pluggy: {dayMonthTime.format(new Date(item.nextAutoSyncAt))}.
+            </p>
+          )}
+        </>
+      )}
+    </li>
+  );
+}
+
 // Contas do Bradesco (via Pluggy): saldo de cada conta e situação da coleta
 function BankPanel({ bank, error }) {
   if (!bank && !error) return null;
@@ -94,8 +126,12 @@ function BankPanel({ bank, error }) {
   const accounts = (bank?.accounts ?? []).filter((a) => a.type === 'CREDIT');
   const summary = bank?.transactions;
   const updating = items.some((i) => i.status === 'UPDATING');
-  const failed = items.filter((i) => i.status === 'ERROR' || i.error);
-  const lastCollected = items
+  // Só há o que dizer de uma conexão quando ela tem problema ou quando há mais de uma
+  const manyConnections = items.length > 1 && items.every((i) => i.shortId);
+  const connections = items.filter((i) => manyConnections || i.error || i.refreshError);
+  // A data é a dos dados que estão na tela, não a de uma conexão que não é usada
+  const inUse = items.filter((i) => i.inUse);
+  const lastCollected = (inUse.length > 0 ? inUse : items)
     .map((i) => i.lastUpdatedAt)
     .filter(Boolean)
     .sort()
@@ -176,10 +212,12 @@ function BankPanel({ bank, error }) {
           {updating && (
             <p>O Bradesco está enviando dados novos. Clique em Atualizar de novo em alguns minutos.</p>
           )}
-          {failed.length > 0 && (
-            <p className="bank-error">
-              {failed.length === 1 ? 'Uma conexão' : `${failed.length} conexões`} com problema. Se continuar, pode ser preciso reconectar o banco na Pluggy.
-            </p>
+          {connections.length > 0 && (
+            <ul className="bank-connections">
+              {connections.map((i) => (
+                <ConnectionStatus key={i.id} item={i} showCode={manyConnections} />
+              ))}
+            </ul>
           )}
         </div>
       )}
