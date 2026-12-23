@@ -5,6 +5,7 @@ import Sidebar from './Components/Sidebar'
 import Dashboard from './Pages/Dashboard'
 import AdicionarGasto from './Pages/AdicionarGasto'
 import Analises from './Pages/Analises'
+import Lancamentos from './Pages/Lancamentos'
 import Metas from './Pages/Metas'
 import Parcelas from './Pages/Parcelas'
 import Configuracoes from './Pages/Configuracoes'
@@ -57,6 +58,7 @@ export default function Router() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/adicionar" element={<AdicionarGasto />} />
           <Route path="/editar/:id" element={<AdicionarGasto />} />
+          <Route path="/lancamentos" element={<Lancamentos />} />
           <Route path="/analises" element={<Analises />} />
           <Route path="/metas" element={<Metas />} />
           <Route path="/parcelas" element={<Parcelas />} />

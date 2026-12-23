@@ -48,6 +48,30 @@ export const transactionService = {
   },
 };
 
+// Banco (Pluggy): quem fala com a Pluggy é a Edge Function "pluggy-sync",
+// no servidor. O navegador só manda o login (vai junto automaticamente);
+// nenhuma chave da Pluggy passa por aqui.
+export const bankSyncService = {
+  sync: async () => {
+    const { data, error } = await supabase.functions.invoke('pluggy-sync', { body: {} });
+    if (error) {
+      // Em erro HTTP, a resposta da função vem em error.context
+      const status = error.context?.status;
+      let message = 'Não foi possível atualizar agora. Tente de novo em alguns minutos.';
+      if (status === 401) message = 'Sua sessão expirou. Saia e entre de novo.';
+      else if (status === 403) message = 'Sua conta não tem permissão para buscar os dados do banco.';
+      else {
+        const body = await error.context?.json?.().catch(() => null);
+        if (body?.error) message = body.error;
+      }
+      const err = new Error(message);
+      err.status = status;
+      throw err;
+    }
+    return data;
+  },
+};
+
 // Metas: colunas no banco em snake_case (target_amount, current_amount, deadline).
 // O user_id é preenchido pelo próprio banco (default auth.uid()).
 export const goalService = {
@@ -89,25 +113,13 @@ export const goalService = {
   },
 };
 
-// Saldo: uma linha por usuário com o valor informado e o momento (set_at).
-// O set_at é preenchido pelo banco a cada gravação.
+// Saldo: uma linha por usuário com o saldo do banco e quando foi lido.
+// Quem grava é a Edge Function pluggy-sync; o app só lê.
 export const balanceService = {
   get: async () => {
     const { data, error } = await supabase.from('balances').select('*').maybeSingle();
     if (error) throw error;
-    return data; // null se a pessoa ainda não informou o saldo
-  },
-
-  set: async (amount) => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) throw new Error('Faça login para salvar o saldo.');
-    const { data, error } = await supabase
-      .from('balances')
-      .upsert({ user_id: session.user.id, amount }, { onConflict: 'user_id' })
-      .select()
-      .single();
-    if (error) throw error;
-    return data;
+    return data; // null enquanto o banco não foi lido nenhuma vez
   },
 };
 

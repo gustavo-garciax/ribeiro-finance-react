@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { MdAdd, MdCheck, MdCheckCircle } from 'react-icons/md';
 import { useFinance } from '../contexts/useFinance';
 import './AdicionarGasto.css';
@@ -73,6 +73,9 @@ function GastoForm({ transaction }) {
   const isEditing = Boolean(transaction);
   const { addTransaction, updateTransaction, categories, getCategoryColor } = useFinance();
   const navigate = useNavigate();
+  // Volta para onde a pessoa estava (ex.: a lista de lançamentos com os filtros)
+  const location = useLocation();
+  const backTo = location.state?.from || '/';
 
   // Categorias da conta (vêm do banco). Se não houver nenhuma, sobra "Outros".
   const categoryNames = categories.length > 0 ? categories.map((c) => c.name) : ['Outros'];
@@ -113,7 +116,7 @@ function GastoForm({ transaction }) {
     try {
       if (isEditing) {
         await updateTransaction(transaction.id, data);
-        navigate('/');
+        navigate(backTo);
         return;
       }
 
@@ -220,7 +223,7 @@ function GastoForm({ transaction }) {
               <button type="submit" className="btn btn-primary" disabled={!isValid || saving}>
                 <MdCheck /> {saving ? 'Salvando…' : 'Salvar alterações'}
               </button>
-              <Link to="/" className="btn btn-ghost">Cancelar</Link>
+              <Link to={backTo} className="btn btn-ghost">Cancelar</Link>
             </>
           ) : (
             <button type="submit" className="btn btn-primary" disabled={!isValid || saving}>

@@ -1,0 +1,487 @@
+/* ==========================================
+   LANÇAMENTOS: lista completa, filtros e análise do mês
+   ========================================== */
+.lan-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.lan-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* Mês */
+.lan-month {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--folha);
+  border: 1px solid var(--pauta-forte);
+  border-radius: 999px;
+}
+
+.lan-month-label {
+  min-width: 170px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.lan-month-label::first-letter {
+  text-transform: uppercase;
+}
+
+.lan-month-btn {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--tinta-2);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.lan-month-btn:hover:not(:disabled) {
+  background: var(--verde-claro);
+  color: var(--verde);
+}
+
+.lan-month-btn:disabled {
+  color: var(--pauta-forte);
+  cursor: not-allowed;
+}
+
+/* Resumo */
+.lan-summary {
+  padding: 20px 28px;
+}
+
+.lan-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 16px;
+}
+
+.lan-summary-grid dt {
+  font-size: var(--t-sm);
+  color: var(--tinta-2);
+}
+
+.lan-summary-grid dd {
+  margin: 4px 0 0;
+  font-size: var(--t-xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.lan-summary-left {
+  padding-left: 16px;
+  border-left: 1px solid var(--pauta-forte);
+}
+
+/* Grade: lista + categorias */
+.lan-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px;
+  align-items: start;
+}
+
+/* Filtros */
+.lan-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lan-search {
+  position: relative;
+  flex: 1 1 220px;
+}
+
+.lan-search svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 20px;
+  color: var(--tinta-3);
+  pointer-events: none;
+}
+
+.lan-search .input {
+  padding-left: 40px;
+}
+
+.lan-select {
+  flex: 0 1 190px;
+  width: auto;
+  cursor: pointer;
+}
+
+.lan-segment {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--pauta-forte);
+  border-radius: var(--raio-sm);
+  background: var(--folha);
+}
+
+.lan-segment-btn {
+  padding: 0 14px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--tinta-2);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lan-segment-btn:hover {
+  color: var(--tinta);
+}
+
+.lan-segment-btn.is-on {
+  background: var(--verde-claro);
+  color: var(--verde);
+}
+
+.lan-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  margin: 12px 0 4px;
+  font-size: var(--t-sm);
+  color: var(--tinta-2);
+}
+
+.lan-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: none;
+  color: var(--verde);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lan-clear:hover {
+  text-decoration: underline;
+}
+
+.lan-error {
+  margin-bottom: 8px;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--vermelho);
+}
+
+/* Dias */
+.lan-days {
+  list-style: none;
+}
+
+.lan-day + .lan-day {
+  margin-top: 16px;
+}
+
+.lan-day-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  background: var(--folha);
+  border-bottom: 1px solid var(--pauta-forte);
+  font-size: var(--t-sm);
+}
+
+.lan-day-date {
+  font-weight: 700;
+  color: var(--tinta-2);
+}
+
+.lan-day-date::first-letter {
+  text-transform: uppercase;
+}
+
+.lan-day-net {
+  font-weight: 700;
+}
+
+/* Linhas */
+.lan-rows {
+  list-style: none;
+}
+
+.lan-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  border-bottom: 1px solid var(--pauta);
+}
+
+.lan-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.lan-desc {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 8px 0;
+}
+
+.lan-text {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lan-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-xs);
+  color: var(--tinta-3);
+}
+
+.lan-tag {
+  padding: 1px 6px;
+  border: 1px solid var(--pauta-forte);
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--tinta-2);
+}
+
+.lan-tag--pending {
+  border-style: dashed;
+  color: var(--tinta-3);
+}
+
+.lan-amount {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lan-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.lan-action {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--tinta-3);
+  font-size: 20px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.lan-action--edit:hover {
+  background: var(--verde-claro);
+  color: var(--verde);
+}
+
+.lan-action--delete:hover {
+  background: var(--vermelho-claro);
+  color: var(--vermelho);
+}
+
+.lan-confirm {
+  display: flex;
+  gap: 6px;
+}
+
+.lan-confirm-yes,
+.lan-confirm-no {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--raio-sm);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lan-confirm-yes {
+  border: 1px solid var(--perigo);
+  background: var(--perigo);
+  color: #ffffff;
+}
+
+.lan-confirm-yes:hover:not(:disabled) {
+  background: var(--perigo-hover);
+}
+
+.lan-confirm-no {
+  border: 1px solid var(--pauta-forte);
+  background: var(--folha);
+  color: var(--tinta-2);
+}
+
+.lan-confirm-yes:disabled,
+.lan-confirm-no:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* Categorias */
+.lan-cats {
+  position: sticky;
+  top: 24px;
+}
+
+.lan-cat-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lan-cat {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--tinta);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.lan-cat:hover {
+  background: var(--papel);
+}
+
+.lan-cat.is-on {
+  border-color: var(--cat);
+  background: var(--papel);
+}
+
+.lan-cat-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--t-sm);
+}
+
+.lan-cat-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.lan-cat-value {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lan-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--pauta);
+  overflow: hidden;
+}
+
+.lan-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--cat);
+}
+
+.lan-cat-sub {
+  font-size: var(--t-xs);
+  color: var(--tinta-3);
+}
+
+/* ==========================================
+   RESPONSIVO
+   ========================================== */
+@media (max-width: 1100px) {
+  .lan-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* no celular/tablet a análise vem antes da lista */
+  .lan-cats {
+    position: static;
+    order: -1;
+  }
+}
+
+@media (max-width: 700px) {
+  .lan-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lan-summary-left {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .lan-month {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .lan-select {
+    flex: 1 1 140px;
+  }
+
+  .lan-segment {
+    flex: 1 1 100%;
+  }
+
+  .lan-segment-btn {
+    flex: 1;
+    height: 38px;
+  }
+
+  .lan-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  /* ações descem para uma linha própria no celular */
+  .lan-actions,
+  .lan-confirm {
+    grid-column: 2 / -1;
+    justify-content: flex-end;
+    margin: -8px 0 8px;
+  }
+}

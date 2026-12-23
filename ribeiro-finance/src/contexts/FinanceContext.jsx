@@ -2,6 +2,7 @@ import { useState, useCallback, useMemo, useEffect } from 'react';
 import { parseDate, getCategoryColor as getDefaultCategoryColor } from '../utils/formatters';
 import {
   transactionService, goalService, categoryService, balanceService, installmentService,
+  bankSyncService,
 } from '../services/api';
 import { FinanceContext } from './financeContextInstance';
 
@@ -41,8 +42,9 @@ export function FinanceProvider({ children }) {
   const [transactions, setTransactions] = useState([]);
   const [categories, setCategories] = useState([]);
   const [goals, setGoals] = useState([]);
-  const [balance, setBalanceState] = useState(null); // { amount, setAt } ou null
+  const [balance, setBalanceState] = useState(null); // saldo do banco: { amount, setAt } ou null
   const [installmentPlans, setInstallmentPlans] = useState([]);
+  const [bank, setBank] = useState(null); // última resposta da atualização do banco
   const [monthlyData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -159,37 +161,21 @@ export function FinanceProvider({ children }) {
     return updated;
   }, [goals]);
 
-  // --- Saldo (salvo no banco) ---
+  // --- Banco (Pluggy) ---
 
-  // Grava "quanto eu tenho agora". A partir daqui, cada gasto novo desconta.
-  const setBalance = useCallback(async (amount) => {
-    const saved = await balanceService.set(amount);
-    const normalized = normalizeBalance(saved);
-    setBalanceState(normalized);
-    return normalized;
+  // Chama a Edge Function, que grava as transações no banco sem duplicar,
+  // e depois recarrega a lista para mostrar o que entrou.
+  const syncBank = useCallback(async () => {
+    const result = await bankSyncService.sync();
+    setBank(result);
+    const [fresh, freshBalance] = await Promise.all([
+      transactionService.getAll(),
+      balanceService.get(),
+    ]);
+    setTransactions(fresh.map(normalizeTransaction));
+    setBalanceState(normalizeBalance(freshBalance));
+    return result;
   }, []);
-
-  // Saldo atual = valor informado + entradas − gastos lançados depois dele.
-  // Usa o created_at (quando o gasto foi lançado), não a data do gasto:
-  // um gasto de ontem lançado hoje também sai do saldo.
-  const getCurrentBalance = useCallback(() => {
-    if (!balance) return null;
-    const since = new Date(balance.setAt).getTime();
-    let spent = 0;
-    let received = 0;
-    transactions.forEach((t) => {
-      if (!t.created_at || new Date(t.created_at).getTime() <= since) return;
-      if (t.type === 'income') received += Math.abs(t.amount);
-      else if (t.type === 'expense') spent += Math.abs(t.amount);
-    });
-    return {
-      base: balance.amount,
-      setAt: balance.setAt,
-      spent,
-      received,
-      current: balance.amount + received - spent,
-    };
-  }, [balance, transactions]);
 
   // --- Parcelas (salvas no banco) ---
 
@@ -294,6 +280,23 @@ export function FinanceProvider({ children }) {
       .reduce((sum, t) => sum + Math.abs(t.amount), 0);
   }, [transactions]);
 
+  // Resumo do mês atual: quanto entrou, quanto saiu e quanto sobrou.
+  // Soma tudo do mês (manuais e importados do banco), pela data da transação.
+  const getMonthSummary = useCallback(() => {
+    const now = new Date();
+    let income = 0;
+    let expenses = 0;
+    let count = 0;
+    transactions.forEach((t) => {
+      const date = parseDate(t.date);
+      if (date.getMonth() !== now.getMonth() || date.getFullYear() !== now.getFullYear()) return;
+      count += 1;
+      if (t.type === 'income') income += Math.abs(t.amount);
+      else if (t.type === 'expense') expenses += Math.abs(t.amount);
+    });
+    return { income, expenses, left: income - expenses, count };
+  }, [transactions]);
+
   const getUniqueCategories = useCallback(() => {
     const usedCategories = new Set(transactions.map((t) => t.category));
     return usedCategories.size;
@@ -320,11 +323,11 @@ export function FinanceProvider({ children }) {
       goals,
       balance,
       installmentPlans,
+      bank,
+      syncBank,
       monthlyData,
       loading,
       error,
-      setBalance,
-      getCurrentBalance,
       addInstallmentPlan,
       setInstallmentsPaid,
       removeInstallmentPlan,
@@ -340,6 +343,7 @@ export function FinanceProvider({ children }) {
       getMonthlyTotals,
       getCategoryTotals,
       getTotalExpenses,
+      getMonthSummary,
       getUniqueCategories,
       getTransactionCount,
     }),
@@ -349,11 +353,11 @@ export function FinanceProvider({ children }) {
       goals,
       balance,
       installmentPlans,
+      bank,
+      syncBank,
       monthlyData,
       loading,
       error,
-      setBalance,
-      getCurrentBalance,
       addInstallmentPlan,
       setInstallmentsPaid,
       removeInstallmentPlan,
@@ -369,6 +373,7 @@ export function FinanceProvider({ children }) {
       getMonthlyTotals,
       getCategoryTotals,
       getTotalExpenses,
+      getMonthSummary,
       getUniqueCategories,
       getTransactionCount,
     ]
